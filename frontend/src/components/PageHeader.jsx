@@ -18,8 +18,7 @@ export default function PageHeader({
   return (
     <header
       className={cx(
-        "border-b pb-6 md:pb-8",
-        RULE,
+        "pb-2 md:pb-3",
         className
       )}
     >

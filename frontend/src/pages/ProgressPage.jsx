@@ -199,7 +199,7 @@ export default function ProgressPage() {
             insights.next_best_action.action_type
           }
           reason={insights.next_best_action.reason}
-          actionLabel={insights.next_best_action.cta_text}
+          actionLabel={String(insights.next_best_action.cta_text || "Lanjutkan").replace(/\s*[→➜]\s*$/, "")}
           onAction={() => navigate(insights.next_best_action.target_url)}
           iconRight={<IconArrowRight size={16} />}
         />

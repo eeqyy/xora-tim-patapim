@@ -258,10 +258,10 @@ export default function ProfilePage() {
       {/* Identitas & status akun (elevated card) */}
       <GlassPanel variant="elevated" className="mt-6 flex flex-wrap items-center justify-between gap-4 p-5 md:p-6">
         <div className="flex items-center gap-4">
-          <Avatar name={user?.name} size={52} />
+          <Avatar name={user?.name} size={48} />
           <div className="min-w-0">
-            <p className={cx("truncate text-[16px] font-bold", INK)}>{user?.name}</p>
-            <p className={cx("truncate text-[13px]", MUTED)}>{user?.email}</p>
+            <MicroMeta className="font-mono">Akun Terdaftar</MicroMeta>
+            <p className={cx("mt-0.5 truncate text-[15px] font-semibold", INK)}>{user?.email}</p>
           </div>
         </div>
         <div className="flex min-w-0 flex-wrap items-center gap-2">
@@ -270,8 +270,8 @@ export default function ProfilePage() {
               <StatusBadge key={r} status={r} />
             ))}
           <StatusBadge
-            variant={user?.is_active ? "success" : "error"}
-            label={user?.is_active ? "Aktif" : "Nonaktif"}
+            variant={user?.is_active !== false && user?.status !== "INACTIVE" && user?.status !== "SUSPENDED" ? "success" : "error"}
+            label={user?.is_active !== false && user?.status !== "INACTIVE" && user?.status !== "SUSPENDED" ? "Aktif" : "Nonaktif"}
             dot
           />
         </div>
