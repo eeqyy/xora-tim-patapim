@@ -76,8 +76,8 @@ export default function BottomNav() {
   return (
     <nav
       className={cx(
-        "fixed inset-x-0 bottom-0 z-40 grid grid-cols-4 border-t bg-canvas/95 backdrop-blur md:hidden",
-        "border-hairline dark:border-hairline-dark dark:bg-canvas-dark/95"
+        "fixed inset-x-0 bottom-0 z-40 grid grid-cols-4 border-t bg-canvas md:hidden",
+        "border-hairline dark:border-hairline-dark dark:bg-canvas-dark"
       )}
       style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
       aria-label="Navigasi bawah"
@@ -91,20 +91,16 @@ export default function BottomNav() {
             onClick={() => navigate(item.to)}
             aria-current={active ? "page" : undefined}
             className={cx(
-              "flex min-h-[60px] flex-col items-center justify-center gap-1 px-1 py-2 text-[10px] font-semibold transition-colors",
+              "relative flex min-h-[58px] flex-col items-center justify-center gap-1 px-1 py-2 text-[11px] font-semibold transition-colors",
               active
                 ? "text-accent"
                 : "text-muted hover:text-ink dark:text-muted-dark dark:hover:text-ink-dark"
             )}
           >
-            <span
-              className={cx(
-                "flex h-8 w-12 items-center justify-center rounded-full transition-colors",
-                active && "bg-brand-soft"
-              )}
-            >
-              <item.Icon size={17} />
-            </span>
+            {active ? (
+              <span className="absolute inset-x-4 top-0 h-[2px] bg-brand" aria-hidden="true" />
+            ) : null}
+            <item.Icon size={17} />
             {item.label}
           </button>
         );

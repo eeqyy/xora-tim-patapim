@@ -686,7 +686,7 @@ export default function LearningPathPage() {
                       <div
                         key={p.id}
                         className={cx(
-                          "flex min-h-[44px] cursor-pointer flex-col gap-2 rounded-2xl border p-4 transition-colors",
+                          "flex min-h-[44px] cursor-pointer flex-col gap-2 rounded-[3px] border p-4 transition-colors",
                           p.satisfied
                             ? "border-transparent bg-cell dark:bg-cell-dark"
                             : "border-hairline hover:bg-cell dark:border-hairline-dark dark:hover:bg-cell-dark"
@@ -865,7 +865,7 @@ export default function LearningPathPage() {
                                               handleSelectConcept(concept, topic.name, level.name)
                                             }
                                             className={cx(
-                                              "flex min-h-[44px] max-w-full flex-col gap-1 rounded-2xl border px-4 py-2.5 text-left transition-colors",
+                                              "flex min-h-[44px] max-w-full flex-col gap-1 rounded-[3px] border px-3.5 py-2.5 text-left transition-colors",
                                               isSelected
                                                 ? "border-brand bg-brand-soft"
                                                 : locked
@@ -895,7 +895,7 @@ export default function LearningPathPage() {
                                               </span>
                                               {concept.prerequisites && concept.prerequisites.length > 0 && (
                                                 <span
-                                                  className={cx("rounded-full border px-2.5 py-0.5 tabular-nums text-[12px]", HAIRLINE, MUTED)}
+                                                  className={cx("rounded-[2px] border px-2 py-0.5 tabular-nums text-[12px]", HAIRLINE, MUTED)}
                                                   title={`${concept.prerequisites.length} prasyarat`}
                                                 >
                                                   Prasyarat: {concept.prerequisites.length}

@@ -10,9 +10,9 @@
 import { cx } from "./ui";
 
 const MAX_WIDTH = {
-  narrow: "max-w-[720px]",
-  normal: "max-w-[1200px] xl:max-w-[1340px] 2xl:max-w-[1480px]",
-  wide: "max-w-[1200px] xl:max-w-[1340px] 2xl:max-w-[1480px]",
+  narrow: "max-w-[740px]",
+  normal: "max-w-[1280px]",
+  wide: "max-w-[1280px]",
   full: "max-w-none",
 };
 

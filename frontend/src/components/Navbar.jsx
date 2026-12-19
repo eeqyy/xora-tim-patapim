@@ -28,22 +28,22 @@ const ADMIN_MENU = [
 
 const navLinkClass = (active) =>
   cx(
-    "flex min-h-[44px] items-center gap-1 rounded-full px-4 text-[13px] font-semibold transition-colors",
+    "relative flex min-h-[40px] items-center gap-1 rounded-[3px] px-3 text-[13.5px] font-semibold transition-colors",
     active
-      ? "bg-brand-soft text-accent"
-      : "text-muted hover:bg-cell hover:text-ink dark:text-muted-dark dark:hover:bg-cell-dark dark:hover:text-ink-dark"
+      ? "text-accent bg-cell dark:bg-cell-dark"
+      : "text-muted hover:text-ink dark:text-muted-dark dark:hover:text-ink-dark"
   );
 
 const drawerLinkClass = (active) =>
   cx(
-    "mx-3 my-1 flex min-h-[52px] items-center rounded-2xl px-4 text-sm font-semibold transition-colors",
+    "mx-3 my-0.5 flex min-h-[48px] items-center rounded-[3px] px-3.5 text-[14px] font-semibold transition-colors",
     active
-      ? "bg-brand-soft text-accent"
+      ? "bg-cell text-accent dark:bg-cell-dark"
       : "text-ink hover:bg-cell dark:text-ink-dark dark:hover:bg-cell-dark"
   );
 
 const iconButtonClass =
-  "inline-flex h-11 w-11 items-center justify-center rounded-full text-muted transition-colors hover:bg-cell hover:text-ink dark:text-muted-dark dark:hover:bg-cell-dark dark:hover:text-ink-dark";
+  "inline-flex h-10 w-10 items-center justify-center rounded-[3px] text-muted transition-colors hover:bg-cell hover:text-ink dark:text-muted-dark dark:hover:bg-cell-dark dark:hover:text-ink-dark";
 
 export default function Navbar() {
   const { user, isAuthenticated, logout } = useAuth();
@@ -167,29 +167,18 @@ export default function Navbar() {
     <header
       ref={headerRef}
       className={cx(
-        "sticky top-0 z-50 border-b bg-canvas/90 backdrop-blur-sm",
-        "border-hairline dark:bg-canvas-dark/90 dark:border-hairline-dark"
+        "sticky top-0 z-50 border-b bg-canvas",
+        "border-hairline dark:bg-canvas-dark dark:border-hairline-dark"
       )}
     >
-      <div className="mx-auto flex min-h-[68px] max-w-[1200px] items-center gap-3 px-5 py-2 md:px-8 xl:max-w-[1340px] xl:px-10 2xl:max-w-[1480px]">
+      <div className="mx-auto flex min-h-[58px] max-w-[1280px] items-center gap-3 px-5 py-1.5 md:px-8 xl:px-10">
         {/* Logo */}
         <Link
           to="/"
-          className="mr-1 flex min-h-[44px] shrink-0 items-center gap-2.5 text-[17px] font-extrabold tracking-[-0.02em] text-ink dark:text-ink-dark"
+          className="mr-3 flex min-h-[44px] shrink-0 items-center gap-2.5 font-display text-[17px] font-semibold tracking-[-0.03em] text-ink dark:text-ink-dark"
         >
-          <img
-            src="/logo-mark.png"
-            alt=""
-            aria-hidden="true"
-            className="logo-mark h-7 w-7 shrink-0 object-contain dark:hidden"
-          />
-          <img
-            src="/logo-mark-light.png"
-            alt=""
-            aria-hidden="true"
-            className="logo-mark hidden h-7 w-7 shrink-0 object-contain dark:block"
-          />
-          Xolearn
+          <span className="inline-block h-2.5 w-2.5 shrink-0 bg-brand" aria-hidden="true" />
+          <span>Xolearn</span>
         </Link>
 
         {/* Navigasi desktop */}
@@ -224,9 +213,8 @@ export default function Navbar() {
                   <button
                     type="button"
                     className={cx(
-                      "inline-flex min-h-[44px] items-center gap-2 rounded-full bg-brand px-4 text-[13px] font-semibold text-white",
-                      "transition-[background-color,transform] duration-150 ease-out hover:bg-brand-hover active:scale-[.98]",
-                      "motion-reduce:transition-none",
+                      "inline-flex min-h-[40px] items-center gap-2 rounded-[3px] bg-brand px-3.5 text-[13px] font-semibold text-white",
+                      "transition-colors duration-150 hover:bg-brand-hover",
                       adminOpen && "bg-brand-hover"
                     )}
                     aria-expanded={adminOpen}
@@ -238,14 +226,14 @@ export default function Navbar() {
                       className="inline-flex h-4 w-4 shrink-0 items-center justify-center"
                       aria-hidden="true"
                     >
-                      <IconChevronDown size={14} className="icon-zoom" />
+                      <IconChevronDown size={14} />
                     </span>
                   </button>
                   {adminOpen && (
                     <div
                       className={cx(
-                        "absolute left-0 top-[calc(100%+8px)] z-50 w-60 overflow-hidden rounded-2xl border bg-canvas p-2",
-                        "border-hairline dark:border-hairline-dark dark:bg-canvas-dark"
+                        "absolute left-0 top-[calc(100%+6px)] z-50 w-56 overflow-hidden rounded-[3px] border bg-cell p-1.5",
+                        "border-hairline dark:border-hairline-dark dark:bg-cell-dark"
                       )}
                       aria-label="Menu admin"
                     >
@@ -258,10 +246,10 @@ export default function Navbar() {
                             closeMenu();
                           }}
                           className={cx(
-                            "block rounded-xl px-3 py-2.5 text-[13px] font-semibold transition-colors",
+                            "block rounded-[2px] px-3 py-2 text-[13px] font-semibold transition-colors",
                             item.match(currentPath)
-                              ? "bg-brand-soft text-accent"
-                              : "text-ink hover:bg-cell dark:text-ink-dark dark:hover:bg-cell-dark"
+                              ? "bg-brand text-white"
+                              : "text-ink hover:bg-canvas dark:text-ink-dark dark:hover:bg-canvas-dark"
                           )}
                         >
                           {item.label}
@@ -306,9 +294,9 @@ export default function Navbar() {
               type="button"
               onClick={handleLogout}
               className={cx(
-                "inline-flex min-h-[44px] items-center rounded-full border px-4 text-[13px] font-semibold transition-colors",
-                "border-hairline text-ink hover:border-brand hover:text-accent",
-                "dark:border-hairline-dark dark:text-ink-dark dark:hover:border-brand dark:hover:text-accent"
+                "inline-flex min-h-[40px] items-center rounded-[3px] border px-3.5 text-[13px] font-semibold transition-colors",
+                "border-hairline text-ink hover:border-ink hover:bg-cell",
+                "dark:border-hairline-dark dark:text-ink-dark dark:hover:border-ink-dark dark:hover:bg-cell-dark"
               )}
             >
               Keluar
@@ -321,7 +309,7 @@ export default function Navbar() {
             </Link>
             <Link
               to="/register"
-              className="inline-flex min-h-[44px] items-center rounded-full bg-brand px-5 text-[13px] font-semibold text-white transition-colors hover:bg-brand-hover"
+              className="inline-flex min-h-[40px] items-center rounded-[3px] bg-brand px-4 text-[13px] font-semibold text-white transition-colors hover:bg-brand-hover"
             >
               Daftar
             </Link>
@@ -529,7 +517,7 @@ export default function Navbar() {
             <button
               type="button"
               onClick={handleLogout}
-              className="mt-4 inline-flex min-h-[48px] w-full items-center justify-center rounded-full bg-brand px-6 text-[14px] font-semibold text-white transition-colors hover:bg-brand-hover"
+              className="mt-4 inline-flex min-h-[46px] w-full items-center justify-center rounded-[3px] bg-brand px-5 text-[14px] font-semibold text-white transition-colors hover:bg-brand-hover"
             >
               Keluar
             </button>
@@ -559,15 +547,15 @@ function ContextPicker() {
   } = useDashboardFilter();
 
   const selectClass =
-    "min-h-[44px] min-w-0 flex-1 truncate bg-transparent pr-6 text-sm font-semibold text-ink focus:outline-none dark:text-ink-dark";
+    "min-h-[42px] min-w-0 flex-1 truncate bg-transparent pr-6 text-sm font-semibold text-ink focus:outline-none dark:text-ink-dark";
   const labelClass = cx(
-    "relative flex min-h-[48px] min-w-0 flex-1 items-center gap-3 rounded-full border px-4",
+    "relative flex min-h-[44px] min-w-0 flex-1 items-center gap-3 rounded-[3px] border bg-cell px-3.5 dark:bg-cell-dark",
     "border-hairline focus-within:border-accent focus-within:outline-2 focus-within:outline-accent focus-within:outline-offset-2 dark:border-hairline-dark"
   );
 
   return (
     <div className={cx("border-t", HAIRLINE)}>
-      <div className="mx-auto flex max-w-[1200px] flex-col gap-3 px-5 py-3 md:flex-row md:px-8 xl:max-w-[1340px] xl:px-10 2xl:max-w-[1480px]">
+      <div className="mx-auto flex max-w-[1280px] flex-col gap-2.5 px-5 py-2.5 md:flex-row md:px-8 xl:px-10">
         <label className={labelClass}>
           <MicroMeta className="whitespace-nowrap">Kelas</MicroMeta>
           <select

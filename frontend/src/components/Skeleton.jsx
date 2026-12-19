@@ -13,7 +13,7 @@ export function SkeletonBar({ className = "", style }) {
   return (
     <span
       aria-hidden="true"
-      className={cx("skeleton block rounded-full", className)}
+      className={cx("skeleton block rounded-[2px]", className)}
       style={style}
     />
   );
@@ -38,7 +38,7 @@ export function SkeletonLines({ count = 3, widths, className = "", barClassName 
 export function SkeletonTable({ rows = 5, columns = 4, className = "" }) {
   return (
     <div
-      className={cx("mt-8 overflow-x-auto rounded-3xl border", HAIRLINE, className)}
+      className={cx("mt-8 overflow-x-auto rounded-[3px] border", HAIRLINE, className)}
       role="status"
       aria-live="polite"
     >
@@ -66,7 +66,7 @@ export function SkeletonSummary({ className = "" }) {
   return (
     <div className={className} role="status" aria-live="polite">
       <span className="sr-only">Memuat data…</span>
-      <div className="rounded-3xl bg-brand-soft p-5 md:p-6">
+      <div className="rounded-[3px] border border-hairline bg-cell p-5 dark:border-hairline-dark dark:bg-cell-dark md:p-6">
         <SkeletonBar className="h-3 w-28" />
         <SkeletonBar className="mt-4 h-5 w-2/3 max-w-md" />
         <SkeletonLines count={2} className="mt-3 max-w-xl" />

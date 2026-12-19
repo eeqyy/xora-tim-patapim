@@ -38,32 +38,14 @@ export function ThemeProvider({ children }) {
     }
   }, [theme]);
 
-  /* Perubahan tema dijalankan di dalam penutup pixel supaya pergantian
-     terang ⇄ gelap terasa seperti satu transisi, bukan kedipan. Tema
-     tujuan dikirim ke overlay, jadi panel penutupnya berwarna tema yang
-     akan muncul (gelap → terang berarti panel putih, dan sebaliknya). */
-  const setTheme = useCallback(
-    (next) => {
-      const value = next === "dark" ? "dark" : "light";
-      run(
-        () => {
-          setThemeState((prev) => (prev === value ? prev : value));
-        },
-        { targetTheme: value }
-      );
-    },
-    [run]
-  );
+  const setTheme = useCallback((next) => {
+    const value = next === "dark" ? "dark" : "light";
+    setThemeState((prev) => (prev === value ? prev : value));
+  }, []);
 
   const toggleTheme = useCallback(() => {
-    const next = theme === "dark" ? "light" : "dark";
-    run(
-      () => {
-        setThemeState((prev) => (prev === "dark" ? "light" : "dark"));
-      },
-      { targetTheme: next }
-    );
-  }, [run, theme]);
+    setThemeState((prev) => (prev === "dark" ? "light" : "dark"));
+  }, []);
 
   return (
     <ThemeContext.Provider

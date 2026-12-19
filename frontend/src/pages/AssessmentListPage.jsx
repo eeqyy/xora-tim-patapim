@@ -485,7 +485,7 @@ export default function AssessmentListPage() {
                   {isLocked && (
                     <div
                       className={cx(
-                        "flex items-start gap-2 rounded-2xl border p-3 text-[12px] leading-relaxed",
+                        "flex items-start gap-2 rounded-[3px] border p-3 text-[12px] leading-relaxed",
                         HAIRLINE,
                         MUTED
                       )}
@@ -555,7 +555,7 @@ export default function AssessmentListPage() {
                       {rem.learner_status?.recommendation_reason && (
                         <div
                           className={cx(
-                            "rounded-2xl border p-3 text-[12px] leading-relaxed",
+                            "rounded-[3px] border p-3 text-[12px] leading-relaxed",
                             HAIRLINE,
                             MUTED
                           )}
@@ -667,7 +667,7 @@ export default function AssessmentListPage() {
                     <div className="flex flex-col gap-2">
                       <MicroMeta>Materi &amp; Topik</MicroMeta>
                       <div className="flex flex-wrap gap-2">
-                        <span className={cx("rounded-full border px-3 py-1 text-[12px] font-bold", HAIRLINE, INK)}>
+                        <span className={cx("rounded-[2px] border px-2.5 py-0.5 text-[12px] font-semibold", HAIRLINE, INK)}>
                           {materialName} • {topicName}
                         </span>
                       </div>

@@ -37,7 +37,7 @@ function ToastItem({ toast, onDismiss }) {
     <div
       role="status"
       className={cx(
-        "toast-item pointer-events-auto flex w-full items-start gap-3 rounded-2xl border px-4 py-3 text-[13px] leading-snug",
+        "toast-item pointer-events-auto flex w-full items-start gap-3 rounded-[3px] border px-4 py-3 text-[13px] leading-snug",
         HAIRLINE,
         TONE_CLASSES[toast.tone] || TONE_CLASSES.info
       )}
@@ -47,7 +47,7 @@ function ToastItem({ toast, onDismiss }) {
         type="button"
         aria-label="Tutup notifikasi"
         onClick={() => onDismiss(toast.id)}
-        className="-mr-1 -mt-0.5 shrink-0 rounded-full px-2 py-0.5 text-[15px] leading-none opacity-70 transition-opacity hover:opacity-100"
+        className="-mr-1 -mt-0.5 shrink-0 rounded-[2px] px-2 py-0.5 text-[15px] leading-none opacity-70 transition-opacity hover:opacity-100"
       >
         ×
       </button>

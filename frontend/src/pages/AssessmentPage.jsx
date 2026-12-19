@@ -769,7 +769,7 @@ export default function AssessmentPage({
               <pre
                 key={idx}
                 className={cx(
-                  "overflow-x-auto rounded-2xl border p-4 font-mono text-[13px] leading-6 bg-cell text-ink dark:bg-cell-dark dark:text-ink-dark",
+                  "overflow-x-auto rounded-[3px] border p-4 font-mono text-[13px] leading-6 bg-cell text-ink dark:bg-cell-dark dark:text-ink-dark",
                   HAIRLINE
                 )}
               >
@@ -851,7 +851,7 @@ export default function AssessmentPage({
                   <div
                     key={letter}
                     className={cx(
-                      "flex min-h-[44px] w-full cursor-pointer items-center gap-3 rounded-2xl border px-4 py-3 transition-colors",
+                      "flex min-h-[44px] w-full cursor-pointer items-center gap-3 rounded-[3px] border px-4 py-3 transition-colors",
                       isSelected
                         ? "border-brand text-accent"
                         : "border-hairline text-ink hover:bg-cell dark:border-hairline-dark dark:text-ink-dark dark:hover:bg-cell-dark"
@@ -877,7 +877,7 @@ export default function AssessmentPage({
                     />
                     <span
                       className={cx(
-                        "inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full border tabular-nums text-[11px] font-bold uppercase",
+                        "inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-[2px] border font-mono tabular-nums text-[12px] font-bold uppercase",
                         isSelected
                           ? "border-brand bg-brand text-white"
                           : "border-hairline text-ink dark:border-hairline-dark dark:text-ink-dark"
@@ -897,7 +897,7 @@ export default function AssessmentPage({
           {/* Drag & Drop Interactive Question */}
           {currentQ.type === "DRAG_DROP" && (
             <div className="flex flex-col gap-5">
-              <div className={cx("flex items-start gap-2 rounded-2xl border p-4", HAIRLINE)}>
+              <div className={cx("flex items-start gap-2 rounded-[3px] border p-4", HAIRLINE)}>
                 <IconInfo size={16} className="mt-0.5 shrink-0 text-accent" />
                 <p className={cx("text-[13px] leading-relaxed", INK)}>
                   <strong>Petunjuk:</strong> Klik atau tarik kartu item yang tersedia, lalu letakkan di kotak target yang sesuai.
@@ -931,7 +931,7 @@ export default function AssessmentPage({
                         }}
                         onClick={() => setSelectedDragItemId(selectedDragItemId === item.id ? null : item.id)}
                         className={cx(
-                          "inline-flex min-h-[44px] cursor-pointer select-none items-center rounded-full border px-4 py-2 text-[13px] font-bold transition-colors",
+                          "inline-flex min-h-[42px] cursor-pointer select-none items-center rounded-[3px] border px-3.5 py-2 text-[13px] font-semibold transition-colors",
                           selectedDragItemId === item.id
                             ? "border-brand text-accent"
                             : "border-hairline text-ink hover:bg-cell dark:border-hairline-dark dark:text-ink-dark dark:hover:bg-cell-dark"
@@ -958,7 +958,7 @@ export default function AssessmentPage({
                     <div
                       key={tg.id}
                       className={cx(
-                        "flex min-h-[44px] flex-wrap items-center justify-between gap-3 rounded-2xl border px-4 py-3",
+                        "flex min-h-[44px] flex-wrap items-center justify-between gap-3 rounded-[3px] border px-4 py-3",
                         assignedItem
                           ? "border-brand"
                           : cx(
@@ -985,13 +985,13 @@ export default function AssessmentPage({
                       <strong className={cx("text-[13px] font-bold", INK)}>{tg.label}</strong>
                       {assignedItem ? (
                         <div className="flex items-center gap-2">
-                          <span className="inline-flex items-center gap-1.5 rounded-full border border-brand px-3 py-1 tabular-nums text-[12px] font-semibold text-accent">
+                          <span className="inline-flex items-center gap-1.5 rounded-[2px] border border-brand px-2.5 py-1 tabular-nums text-[12px] font-semibold text-accent">
                             {assignedItem.label}
                           </span>
                           <button
                             type="button"
                             className={cx(
-                              "inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full border text-ink transition-colors hover:border-brand hover:text-accent dark:text-ink-dark",
+                              "inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-[3px] border text-ink transition-colors hover:border-brand hover:text-accent dark:text-ink-dark",
                               HAIRLINE
                             )}
                             title="Lepaskan item"
@@ -1079,7 +1079,7 @@ export default function AssessmentPage({
                   key={q.id}
                   type="button"
                   className={cx(
-                    "inline-flex aspect-square w-full items-center justify-center rounded-full border tabular-nums text-[13px] font-bold transition-colors",
+                    "inline-flex aspect-square w-full items-center justify-center rounded-[3px] border font-mono tabular-nums text-[13px] font-semibold transition-colors",
                     isCurrent
                       ? "border-brand bg-brand text-white"
                       : isAnswered

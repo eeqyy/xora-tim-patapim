@@ -12,7 +12,6 @@ import { DashboardFilterProvider } from "./context/DashboardFilterContext";
 import { RouterProvider, useRouter, ProtectedRoute, AdminRoute, Link } from "./context/RouterContext";
 import Navbar from "./components/Navbar";
 import BottomNav from "./components/BottomNav";
-import GradualBlur from "./components/GradualBlur";
 import HomePage from "./pages/HomePage";
 import LoginPage from "./pages/LoginPage";
 import RegisterPage from "./pages/RegisterPage";
@@ -162,7 +161,7 @@ function AppContent() {
     (/^\/assessments\/[^/]+/.test(currentPath) && !currentPath.startsWith("/assessments/result"));
 
   return (
-    <div className="flex min-h-dvh flex-col bg-canvas text-ink dark:bg-canvas-dark dark:text-ink-dark transition-colors duration-300">
+    <div className="flex min-h-dvh flex-col bg-canvas text-ink dark:bg-canvas-dark dark:text-ink-dark transition-colors duration-200">
       <a href="#main-content" className="skip-link">
         Lompat ke konten utama
       </a>
@@ -172,44 +171,63 @@ function AppContent() {
         className={
           isSessionRoute
             ? "flex-1 pb-12"
-            : "flex-1 pb-[calc(7.5rem+env(safe-area-inset-bottom))] md:pb-[7.5rem]"
+            : "flex-1 pb-[calc(4.5rem+env(safe-area-inset-bottom))] md:pb-0"
         }
       >
         {pageContent}
       </main>
       {!isSessionRoute && (
-        <footer className="border-t border-hairline dark:border-hairline-dark">
-          <div className="mx-auto flex max-w-[1200px] flex-col gap-4 px-5 py-8 text-[13px] text-muted dark:text-muted-dark sm:flex-row sm:items-center sm:justify-between md:px-8 xl:max-w-[1340px] xl:px-10 2xl:max-w-[1480px]">
-            <div className="flex items-center gap-2.5">
-              <span className="font-bold text-ink dark:text-ink-dark">Xolearn</span>
-              <span>Platform asesmen diagnostik berbasis bukti.</span>
+        <footer className="band-dark border-t border-hairline-dark">
+          <div className="mx-auto max-w-[1280px] px-5 py-12 md:px-8 xl:px-10">
+            <div className="grid grid-cols-1 gap-8 border-b border-hairline-dark pb-10 md:grid-cols-[1.4fr_1fr_1fr]">
+              <div className="flex flex-col gap-3">
+                <Link
+                  to="/"
+                  className="inline-flex items-center gap-2.5 text-[16px] font-semibold tracking-[-0.02em] text-ink-dark"
+                >
+                  <span className="inline-block h-2.5 w-2.5 bg-brand" aria-hidden="true" />
+                  <span>Xolearn</span>
+                </Link>
+                <p className="max-w-sm text-[14px] leading-relaxed text-muted-dark">
+                  Asesmen diagnostik berbasis bukti. Setiap jawaban ditelusuri sampai konsep prasyarat yang menjadi akar kendala belajar.
+                </p>
+              </div>
+              <div className="flex flex-col gap-2.5 text-[14px]">
+                <span className="font-mono text-[12px] text-muted-dark">Navigasi</span>
+                <Link to="/" className="text-ink-dark/85 transition-colors hover:text-ink-dark">
+                  Beranda
+                </Link>
+                <Link to="/learning-path" className="text-ink-dark/85 transition-colors hover:text-ink-dark">
+                  Learning Path
+                </Link>
+                <Link to="/assessments" className="text-ink-dark/85 transition-colors hover:text-ink-dark">
+                  Asesmen
+                </Link>
+                <Link to="/progress" className="text-ink-dark/85 transition-colors hover:text-ink-dark">
+                  Progres Belajar
+                </Link>
+              </div>
+              <div className="flex flex-col gap-2.5 text-[14px]">
+                <span className="font-mono text-[12px] text-muted-dark">Akses</span>
+                <Link to="/dashboard" className="text-ink-dark/85 transition-colors hover:text-ink-dark">
+                  Dashboard Analitik
+                </Link>
+                <Link to="/login" className="text-ink-dark/85 transition-colors hover:text-ink-dark">
+                  Masuk
+                </Link>
+                <Link to="/register" className="text-ink-dark/85 transition-colors hover:text-ink-dark">
+                  Buat Akun
+                </Link>
+              </div>
             </div>
-            <div className="flex flex-wrap items-center gap-5">
-              <Link to="/" className="hover:text-ink dark:hover:text-ink-dark">
-                Beranda
-              </Link>
-              <Link to="/learning-path" className="hover:text-ink dark:hover:text-ink-dark">
-                Learning Path
-              </Link>
-              <Link to="/assessments" className="hover:text-ink dark:hover:text-ink-dark">
-                Asesmen
-              </Link>
+            <div className="mt-6 flex flex-col gap-2 text-[12px] text-muted-dark sm:flex-row sm:items-center sm:justify-between">
+              <span className="font-mono">Xolearn · Evidence-Based Learning Diagnostic</span>
+              <span className="font-mono">Setiap jawaban adalah bukti penguasaan konsep.</span>
             </div>
           </div>
         </footer>
       )}
       <BottomNav />
-      {!isSessionRoute && (
-        <GradualBlur
-          position="bottom"
-          height="7.5rem"
-          strength={2}
-          divCount={5}
-          curve="bezier"
-          exponential
-          zIndex={30}
-        />
-      )}
     </div>
   );
 }

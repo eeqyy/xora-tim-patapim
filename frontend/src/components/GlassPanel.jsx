@@ -12,13 +12,12 @@ import { cx } from "./ui";
 
 const VARIANT_CLASSES = {
   default: "",
-  elevated: "rounded-3xl bg-cell dark:bg-cell-dark",
-  subtle: "rounded-3xl bg-cell dark:bg-cell-dark",
-  highlight: "rounded-3xl bg-highlight",
-  // `brand` = band sorotan untuk pesan inti (mis. rekomendasi AI).
-  brand: "rounded-3xl bg-brand-soft",
+  elevated: "rounded-[3px] border border-hairline bg-cell dark:border-hairline-dark dark:bg-cell-dark",
+  subtle: "rounded-[3px] border border-hairline bg-cell dark:border-hairline-dark dark:bg-cell-dark",
+  highlight: "rounded-[3px] border border-hairline bg-highlight dark:border-hairline-dark",
+  brand: "rounded-[3px] border border-hairline border-l-2 border-l-brand bg-cell dark:border-hairline-dark dark:border-l-brand dark:bg-cell-dark",
   interactive:
-    "rounded-3xl cursor-pointer transition-[background-color,transform] duration-150 ease-out hover:bg-cell active:scale-[.99] dark:hover:bg-cell-dark",
+    "rounded-[3px] border border-hairline cursor-pointer transition-colors duration-150 hover:bg-cell dark:border-hairline-dark dark:hover:bg-cell-dark",
 };
 
 export default function GlassPanel({

@@ -274,7 +274,7 @@ export default function AdminSystemPage() {
               />
             ) : (
               <div
-                className={cx("table-cards mt-8 overflow-x-auto rounded-3xl border", HAIRLINE)}
+                className={cx("table-cards mt-8 overflow-x-auto rounded-[3px] border", HAIRLINE)}
               >
                 <table className={TABLE_CLASS}>
                   <thead>

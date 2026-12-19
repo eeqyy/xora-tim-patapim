@@ -3,91 +3,76 @@
 /* Hallmark · dropped onClick={() => setShowConfirmModal(false)}, onClick={() => setShowConfirmModal(true)}, onClick={(e) => e.stopPropagation()}, onClick={handleConfirmSubmit} · replaced manual div confirmation modal in AssessmentPage with native dialog confirm via DialogContext */
 /* Hallmark · dismissed 54 · SectionHeader renders a semantic h2 with id="meta-heading" inside AdminAssessmentEditorPage */
 /* ============================================================
-   XOLEARN — Editorial System v2
+   XOLEARN — Architectural Grid System (inspired by Sums Lab)
    frontend/src/index.css
    ------------------------------------------------------------
-   Mengikuti brand kit "SUSE Mono + SUSE" (fontpair.co):
-   judul SUSE Mono, isi SUSE, sudut pil untuk elemen interaktif,
-   garis horizontal (hairline) + ruang kosong sebagai pemisah.
-   Dual-mode via [data-theme].
+   Warm stone paper (#E6E4DF), elevated paper (#EFEEEA),
+   charcoal ink & dark bands (#272625 / #E0DED7), razor-sharp
+   0-3px Swiss geometry, 1px hairline grids, Space Grotesk +
+   DM Sans + JetBrains Mono, and electric #0000FF primary.
    ============================================================ */
 @import "tailwindcss";
 
-/* Mode gelap berbasis atribut pada <html> (bukan media query),
-   supaya bisa dikendalikan tombol + disimpan di localStorage. */
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 
 @theme {
-  --font-sans: "SUSE", ui-sans-serif, system-ui, -apple-system,
-    BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-  /* Judul memakai SUSE Mono (bagian "heading" brand kit). */
-  --font-display: "SUSE Mono", ui-monospace, SFMono-Regular, Menlo, Monaco,
+  --font-sans: "DM Sans", ui-sans-serif, system-ui, -apple-system,
+    BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-display: "Space Grotesk", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco,
     Consolas, monospace;
-  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas,
-    "Liberation Mono", "Courier New", monospace;
 
-  /* Warna utama — biru pilihan pemilik produk (rgb(13,99,194) = #0d63c2)
-     menggantikan primary brand kit #1D4ED8 yang terasa menyala.
-     Hover, varian lembut, dan aksen diturunkan dari hue yang sama.
-     Jangan diganti tanpa persetujuan. */
-  --color-brand: #0d63c2;
-  --color-brand-hover: #0a52a3;
-  --color-brand-soft: #dceafb;
+  /* Warna utama — #0000FF sesuai permintaan pemilik produk */
+  --color-brand: #0000ff;
+  --color-brand-hover: #0000cc;
+  --color-brand-soft: #dfdff8;
   --color-on-brand: #ffffff;
-  --color-backdrop: rgb(4 0 99 / 0.42);
-  --color-backdrop-dark: rgb(0 0 0 / 0.62);
+  --color-backdrop: rgb(39 38 37 / 0.56);
+  --color-backdrop-dark: rgb(0 0 0 / 0.72);
 
-  /* Aksen interaktif — versi lebih tua dari biru di atas (tautan, nomor,
-     tab aktif) supaya tetap nyaman dibaca sebagai teks */
-  --color-accent: #0b4f9e;
-  --color-accent-hover: #093f80;
+  /* Aksen interaktif teks/tautan */
+  --color-accent: #0000ff;
+  --color-accent-hover: #0000cc;
 
-  /* Perhatian (kesenjangan perlu verifikasi) — peach pastel */
-  --color-warning: #f8cda4;
-  --color-warning-soft: #fdf0dd;
-  --color-warning-ink: #7a4a0d;
-  --color-warning-strong: #a85e14;
-  --color-highlight: #fbf0ac;
-  --color-highlight-ink: #4a4300;
+  /* Status semantik yang harmonis dengan batu hangat */
+  --color-warning: #d97706;
+  --color-warning-soft: #f5ebd8;
+  --color-warning-ink: #7c3f00;
+  --color-warning-strong: #b45309;
+  --color-highlight: #f3ecc4;
+  --color-highlight-ink: #3d3500;
 
-  /* Error / destruktif (kesenjangan terkonfirmasi) — merah pastel */
-  --color-error: #c0392b;
-  --color-error-soft: #fbe4e1;
-  --color-error-ink: #8f1d15;
-  --color-error-strong: #b3261e;
+  --color-error: #c81e1e;
+  --color-error-soft: #f6e0dd;
+  --color-error-ink: #8b1414;
+  --color-error-strong: #b91c1c;
 
-  /* Positif / berhasil — mint pastel */
-  --color-positive: #1e7a54;
-  --color-positive-strong: #176b49;
-  --color-positive-soft: #d9f2e5;
+  --color-positive: #157347;
+  --color-positive-strong: #11623c;
+  --color-positive-soft: #dcece2;
 
-  /* Kanvas & permukaan lembut — lavender pastel (terang) / indigo pekat
-     yang diredam (gelap). Mode gelap memakai saturasi rendah supaya bidang
-     luas tidak menyilaukan; hue tetap indigo mengikuti brand kit. */
-  --color-canvas: #f7f7fd;
-  --color-canvas-dark: #0c0c22;
-  --color-cell: #ebebf8;
-  --color-cell-dark: #1b1c44;
+  /* Kanvas & permukaan — Warm Stone (#E6E4DF) / Paper (#EFEEEA) & Charcoal (#272625) */
+  --color-canvas: #e6e4df;
+  --color-canvas-dark: #272625;
+  --color-cell: #efeeea;
+  --color-cell-dark: #31302e;
 
   /* Teks */
-  --color-ink: #040063;
-  --color-ink-dark: #ffffff;
-  --color-muted: #5a5a93;
-  --color-muted-dark: #c0c0e8;
+  --color-ink: #272625;
+  --color-ink-dark: #e0ded7;
+  --color-muted: #6a6966;
+  --color-muted-dark: #a5a29b;
 
-  /* Garis rambut horizontal (baris/item) — cukup tegas agar terlihat
-     di atas kanvas (>=1.8:1), tanpa terasa berat. */
-  --color-hairline: #b0afd6;
-  --color-hairline-dark: #3b3d75;
+  /* Hairline & Section Rules */
+  --color-hairline: #c7c4be;
+  --color-hairline-dark: #41403e;
+  --color-rule: #9e9b94;
+  --color-rule-dark: #5c5a57;
 
-  /* Garis tegas khusus batas section (lebih kuat dari hairline) */
-  --color-rule: #8b8abd;
-  --color-rule-dark: #5a5da6;
-
-  /* Skala tipe editorial */
+  /* Skala tipe arsitektural */
   --text-eyebrow: 0.75rem;
-  --text-display-sm: clamp(1.75rem, 4.5vw, 2.5rem);
-  --text-display: clamp(2rem, 5.3vw, 3.75rem);
+  --text-display-sm: clamp(1.85rem, 4.2vw, 2.75rem);
+  --text-display: clamp(2.25rem, 5.4vw, 4.25rem);
 }
 
 @layer base {
@@ -99,33 +84,30 @@
     scrollbar-color: var(--color-rule) var(--color-canvas);
     -webkit-text-size-adjust: 100%;
     scroll-behavior: smooth;
-    transition: background-color 300ms cubic-bezier(0.2, 0.75, 0.15, 1),
-                color 300ms cubic-bezier(0.2, 0.75, 0.15, 1);
+    transition: background-color 220ms ease, color 220ms ease;
   }
 
   html[data-theme="dark"] {
     background-color: var(--color-canvas-dark);
     color: var(--color-ink-dark);
     scrollbar-color: var(--color-rule-dark) var(--color-canvas-dark);
-    /* Biru mode gelap memakai warna yang sama (#0d63c2) sesuai
-       permintaan; aksen & varian lembut diturunkan dari hue itu. */
-    --color-brand: #0d63c2;
-    --color-brand-hover: #1a72d4;
-    --color-brand-soft: #16294a;
-    --color-accent: #7fb4ea;
-    --color-accent-hover: #9cc8f2;
-    --color-warning-soft: #3a2c12;
-    --color-warning-ink: #f8cda4;
-    --color-warning-strong: #f8cda4;
-    --color-error: #f2847b;
-    --color-error-soft: #3b1417;
-    --color-error-ink: #f2aaa3;
-    --color-error-strong: #f2aaa3;
-    --color-positive: #52c997;
-    --color-positive-strong: #8fe3b9;
-    --color-positive-soft: #0c3a2b;
-    --color-highlight: #3b360f;
-    --color-highlight-ink: #fdf0c4;
+    --color-brand: #0000ff;
+    --color-brand-hover: #2e2eff;
+    --color-brand-soft: #1e1f47;
+    --color-accent: #828cff;
+    --color-accent-hover: #a6aeff;
+    --color-warning-soft: #3d311c;
+    --color-warning-ink: #f6c989;
+    --color-warning-strong: #f6c989;
+    --color-error: #f87171;
+    --color-error-soft: #402020;
+    --color-error-ink: #fca5a5;
+    --color-error-strong: #fca5a5;
+    --color-positive: #4ade80;
+    --color-positive-strong: #86efac;
+    --color-positive-soft: #1d3627;
+    --color-highlight: #3c361a;
+    --color-highlight-ink: #f8efc6;
   }
 
   body {
@@ -135,14 +117,12 @@
     background-color: inherit;
     color: inherit;
     font-family: var(--font-sans);
-    font-feature-settings: "ss01" on, "cv01" on;
+    font-weight: 500;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
-    transition: background-color 300ms cubic-bezier(0.2, 0.75, 0.15, 1),
-                color 300ms cubic-bezier(0.2, 0.75, 0.15, 1);
+    transition: background-color 220ms ease, color 220ms ease;
   }
 
-  /* Judul editorial: SUSE Mono, rapat, seimbang. */
   h1,
   h2,
   h3,
@@ -151,10 +131,9 @@
     text-wrap: balance;
     min-width: 0;
     overflow-wrap: break-word;
+    letter-spacing: -0.02em;
   }
 
-  /* Bungkus teks panjang pada batas kata tanpa memutus kata normal
-     di tengah huruf. */
   :where(p, li, dt, dd, figcaption, strong, em, code, a, span, td, th) {
     overflow-wrap: break-word;
   }
@@ -164,18 +143,29 @@
     color: var(--color-on-brand);
   }
 
-  /* Fokus yang jelas & konsisten (aksen azure). */
   :focus-visible {
     outline: 2px solid var(--color-accent);
     outline-offset: 2px;
   }
 
-  /* Select bawaan dibuat flat agar seragam. */
   select {
     appearance: none;
     -webkit-appearance: none;
     background: transparent;
   }
+}
+
+/* Band arsitektural gelap ala Sums Lab (dipakai pada section penutup & footer) */
+.band-dark {
+  background-color: var(--color-canvas-dark);
+  color: var(--color-ink-dark);
+  --color-accent: #828cff;
+  --color-accent-hover: #a6aeff;
+}
+
+.band-dark ::selection {
+  background: var(--color-brand);
+  color: var(--color-on-brand);
 }
 
 /* Angka selalu rata kolom agar mudah dibandingkan. */
@@ -595,7 +585,7 @@ html[data-theme="dark"] dialog.dialog-panel::backdrop {
   top: -4rem;
   z-index: 100;
   padding: 0.5rem 1rem;
-  border-radius: 9999px;
+  border-radius: 3px;
   background-color: var(--color-brand);
   color: var(--color-on-brand);
   font-size: 0.875rem;

@@ -1,31 +1,17 @@
 // ============================================================
-// XOLEARN — Home Page (Editorial Grid System)
+// XOLEARN — Home Page (Architectural Grid · Sums Lab inspired)
 // frontend/src/pages/HomePage.jsx
-// ------------------------------------------------------------
-// Halaman publik: hero + penjelasan platform ("web apa ini"),
-// alur kerja (keterangan di atas, foto di bawahnya), kelebihan
-// & keterbatasan, lalu ajakan mulai.
-// Untuk pengguna yang sudah masuk, halaman ini tetap menjadi
-// pintu masuk cepat ke menu utama.
-// Pemisah = garis horizontal + ruang kosong (tanpa grid kotak).
 // ============================================================
 
+import { useState } from "react";
 import { useAuth } from "../context/AuthContext";
 import { useTheme } from "../context/ThemeContext";
 import { Link, useRouter } from "../context/RouterContext";
 import {
   PageContainer,
   PageHeader,
-  SectionHeader,
-  SectionLede,
-  GlassPanel,
   PrimaryButton,
   OutlineButton,
-  Grid,
-  GridCell,
-  MicroMeta,
-  AnimatedContent,
-  Alert,
   HAIRLINE,
   INK,
   MUTED,
@@ -35,43 +21,54 @@ import {
   IconBook,
   IconCompass,
   IconChart,
-  IconTarget,
   IconUser,
   IconArrowRight,
-  IconClipboard,
-  IconDiagnose,
   IconCheck,
   IconAlertTriangle,
-  IconInfo,
 } from "../components/Icons";
 
-/* Ikhtisar: apa itu Xolearn (tiga gagasan inti). */
 const OVERVIEW = [
   {
-    icon: <IconDiagnose size={20} />,
+    index: "01",
     title: "Diagnosis, bukan sekadar nilai",
-    desc: "Asesmen memetakan konsep mana yang sudah kokoh dan mana yang masih rapuh — bukan hanya memberi satu angka akhir.",
+    desc: "Asesmen memetakan konsep mana yang sudah kokoh dan mana yang masih rapuh, bukan berhenti di satu angka akhir.",
   },
   {
-    icon: <IconBook size={20} />,
+    index: "02",
     title: "Jawaban sebagai bukti",
-    desc: "Setiap respons dibaca sebagai bukti penguasaan konsep, sehingga gambaran kemampuan menjadi lebih jujur dan terukur.",
+    desc: "Setiap respons disimpan sebagai bukti penguasaan konsep sehingga gambaran kemampuan lebih jujur dan terukur.",
   },
   {
-    icon: <IconCompass size={20} />,
+    index: "03",
     title: "Remedi yang terarah",
-    desc: "Kesenjangan ditelusuri sampai konsep prasyaratnya, lalu disusun menjadi langkah belajar yang konkret.",
+    desc: "Kesenjangan ditelusuri sampai konsep prasyaratnya, lalu disusun menjadi langkah latihan yang spesifik.",
   },
 ];
 
-/* Alur kerja pengguna, dari asesmen sampai verifikasi ulang.
-   Tiap langkah punya dua foto di `public/alur/` (format WebP):
-   `light` untuk mode terang dan `dark` untuk mode gelap.
-   `w`/`h` ditulis agar tidak ada pergeseran tata letak saat foto dimuat. */
+const TRACE_NODES = [
+  {
+    code: "01 / ASESMEN",
+    title: "Async JavaScript",
+    meta: "3 jawaban keliru · akurasi 55%",
+    state: "observed",
+  },
+  {
+    code: "02 / PRASYARAT",
+    title: "Promises & Callback",
+    meta: "indikasi celah konsep terdeteksi",
+    state: "linked",
+  },
+  {
+    code: "03 / AKAR MASALAH",
+    title: "Scope & Execution Flow",
+    meta: "rekomendasi: latihan terarah prasyarat",
+    state: "root",
+  },
+];
+
 const WORKFLOW = [
   {
-    marker: "1",
-    icon: <IconClipboard size={18} />,
+    marker: "01",
     title: "Kerjakan asesmen",
     desc: "Pilih asesmen diagnostik dan jawab soal sesuai kemampuan sebenarnya.",
     alt: "Tampilan memilih dan mengerjakan asesmen diagnostik",
@@ -79,8 +76,7 @@ const WORKFLOW = [
     dark: { src: "/alur/kerjakan-asesmen-dark.webp", w: 895, h: 592 },
   },
   {
-    marker: "2",
-    icon: <IconDiagnose size={18} />,
+    marker: "02",
     title: "Analisis bukti",
     desc: "Sistem membaca pola jawaban untuk menilai penguasaan tiap konsep.",
     alt: "Tampilan analisis pola jawaban dan penguasaan konsep",
@@ -88,8 +84,7 @@ const WORKFLOW = [
     dark: { src: "/alur/analisis-bukti-dark.webp", w: 938, h: 594 },
   },
   {
-    marker: "3",
-    icon: <IconTarget size={18} />,
+    marker: "03",
     title: "Terima peta kesenjangan",
     desc: "Lihat konsep yang perlu diperkuat sampai ke prasyaratnya, lengkap dengan saran langkah.",
     alt: "Tampilan peta kesenjangan konsep dan konsep prasyarat",
@@ -97,8 +92,7 @@ const WORKFLOW = [
     dark: { src: "/alur/peta-kesenjangan-dark.webp", w: 896, h: 521 },
   },
   {
-    marker: "4",
-    icon: <IconChart size={18} />,
+    marker: "04",
     title: "Latih & verifikasi",
     desc: "Kerjakan latihan terarah, verifikasi ulang, lalu pantau pertumbuhannya.",
     alt: "Tampilan latihan terarah dan pemantauan pertumbuhan",
@@ -118,31 +112,11 @@ const STRENGTHS = [
 const LIMITATIONS = [
   "Kualitas diagnosis bergantung pada mutu soal yang disusun pengajar.",
   "Bukan pengganti penilaian resmi atau ujian akhir.",
-  "Saran belajar bersifat rekomendasi — keputusan akhir tetap pada pengajar.",
+  "Saran belajar bersifat rekomendasi; keputusan akhir tetap pada pengajar.",
   "Materi yang bisa didiagnosis sebatas yang tersedia di bank soal.",
   "Memerlukan koneksi internet; belum tersedia mode luring.",
 ];
 
-/* Daftar poin dengan ikon + garis pemisah antar-baris. */
-function PointList({ items, icon, tone }) {
-  return (
-    <ul className="mt-2">
-      {items.map((text, i) => (
-        <li
-          key={text}
-          className={cx("flex items-start gap-3 py-4", i > 0 && cx("border-t", HAIRLINE))}
-        >
-          <span className={cx("mt-0.5 shrink-0", tone)}>{icon}</span>
-          <span className={cx("min-w-0 text-[13px] leading-relaxed", INK)}>{text}</span>
-        </li>
-      ))}
-    </ul>
-  );
-}
-
-/* Satu foto langkah. Sumbernya dipilih sesuai tema (`useTheme`), jadi
-   hanya satu berkas yang diunduh. Pergantian tema terjadi saat layar
-   sudah tertutup overlay pixel, sehingga tukar foto ini tidak terlihat. */
 function StepPhoto({ step, isDark, eager = false }) {
   const photo = isDark ? step.dark : step.light;
   return (
@@ -163,22 +137,79 @@ export default function HomePage() {
   const { user, isAuthenticated } = useAuth();
   const { isDark } = useTheme();
   const { navigate } = useRouter();
+  const [activeStep, setActiveStep] = useState(0);
   const isAdmin = Array.isArray(user?.roles) && user.roles.includes("ADMIN");
 
-  const quickAccessClass = cx(
-    "flex min-h-[72px] items-center gap-4 rounded-3xl bg-cell p-5 transition-colors",
-    "dark:bg-cell-dark hover:bg-brand-soft"
-  );
+  if (isAuthenticated) {
+    const quickLinks = isAdmin
+      ? [
+          {
+            idx: "01",
+            to: "/admin",
+            title: "Panel Admin",
+            desc: "Ringkasan statistik sistem dan pintasan pengelolaan platform.",
+            icon: <IconChart size={18} />,
+          },
+          {
+            idx: "02",
+            to: "/admin/assessments",
+            title: "Kelola Asesmen & Bank Soal",
+            desc: "Atur instrumen evaluasi, konsep terkait, dan kualitas butir soal.",
+            icon: <IconBook size={18} />,
+          },
+          {
+            idx: "03",
+            to: "/dashboard",
+            title: "Analitik Siswa",
+            desc: "Pantau penguasaan konsep, kesenjangan, dan rekomendasi tiap siswa.",
+            icon: <IconCompass size={18} />,
+          },
+          {
+            idx: "04",
+            to: "/admin/users",
+            title: "Kelola Pengguna",
+            desc: "Atur akun, status aktif, peran, serta reset kata sandi pengguna.",
+            icon: <IconUser size={18} />,
+          },
+        ]
+      : [
+          {
+            idx: "01",
+            to: "/assessments",
+            title: "Asesmen Diagnostik",
+            desc: "Kerjakan soal dan kumpulkan bukti penguasaan konsep.",
+            icon: <IconBook size={18} />,
+          },
+          {
+            idx: "02",
+            to: "/learning-path",
+            title: "Peta Pembelajaran",
+            desc: "Lihat status kompetensi kurikulum dan prasyarat materi.",
+            icon: <IconCompass size={18} />,
+          },
+          {
+            idx: "03",
+            to: "/progress",
+            title: "Progres & Riwayat",
+            desc: "Telusuri pertumbuhan penguasaan materi dan histori sesi.",
+            icon: <IconChart size={18} />,
+          },
+          {
+            idx: "04",
+            to: "/profile",
+            title: "Profil Saya",
+            desc: "Kelola identitas akun dan preferensi pembelajaran.",
+            icon: <IconUser size={18} />,
+          },
+        ];
 
-  return (
-    <PageContainer maxWidth="normal">
-      {/* Hero */}
-      <PageHeader
-        badge="Evidence-Based Learning Platform"
-        title="Navigasi Presisi untuk Penguasaan Konsep Belajar"
-        description="Xolearn adalah platform asesmen diagnostik berbasis bukti. Setiap jawaban dianalisis untuk memetakan kesenjangan pemahaman, menemukan konsep prasyarat yang jadi akar masalah, lalu menyusun langkah remediasi yang tepat sasaran."
-        actions={
-          isAuthenticated ? (
+    return (
+      <PageContainer maxWidth="normal">
+        <PageHeader
+          badge={isAdmin ? "Ruang Pengelola" : `Selamat datang kembali, ${user?.name || "Peserta"}`}
+          title="Navigasi Presisi untuk Penguasaan Konsep Belajar"
+          description="Lanjutkan asesmen, tinjau peta prasyarat, atau pantau pertumbuhan penguasaan konsep berdasarkan bukti jawaban aktual."
+          actions={
             isAdmin ? (
               <PrimaryButton
                 size="lg"
@@ -189,9 +220,6 @@ export default function HomePage() {
               </PrimaryButton>
             ) : (
               <>
-                <span className={cx("w-full text-[12px] leading-relaxed", MUTED)}>
-                  Selamat datang kembali, <strong className={INK}>{user?.name}</strong>
-                </span>
                 <PrimaryButton
                   size="lg"
                   onClick={() => navigate("/assessments")}
@@ -201,251 +229,347 @@ export default function HomePage() {
                 </PrimaryButton>
                 <OutlineButton
                   size="lg"
-                  onClick={() => navigate("/learning-path")}
-                  icon={<IconCompass size={16} />}
-                >
-                  Peta Pembelajaran
-                </OutlineButton>
-                <OutlineButton
-                  size="lg"
-                  onClick={() => navigate("/progress")}
+                  onClick={() => navigate("/dashboard")}
                   icon={<IconChart size={16} />}
                 >
-                  Progres Belajar
+                  Dashboard Analitik
                 </OutlineButton>
               </>
             )
-          ) : (
-            <>
-              <PrimaryButton
-                size="lg"
-                onClick={() => navigate("/register")}
-                iconRight={<IconArrowRight size={16} />}
+          }
+        />
+
+        <section className="mt-12">
+          <div className={cx("flex items-baseline justify-between border-b pb-4", HAIRLINE)}>
+            <h2 className={cx("font-display text-[20px] font-semibold", INK)}>Akses Cepat</h2>
+            <span className={cx("font-mono text-[12px]", MUTED)}>04 modul</span>
+          </div>
+          <div className={cx("grid grid-cols-1 border-b border-l sm:grid-cols-2", HAIRLINE)}>
+            {quickLinks.map((item) => (
+              <Link
+                key={item.to}
+                to={item.to}
+                className={cx(
+                  "group flex min-h-[132px] flex-col justify-between gap-4 border-r border-t bg-cell p-6 transition-colors hover:bg-canvas dark:bg-cell-dark dark:hover:bg-canvas-dark",
+                  HAIRLINE
+                )}
               >
-                Mulai Sekarang
-              </PrimaryButton>
-              <OutlineButton size="lg" onClick={() => navigate("/login")}>
-                Masuk ke Akun
-              </OutlineButton>
-            </>
-          )
-        }
-      />
-
-      {/* ------------------------------------------------------
-          Paparan publik (pengunjung)
-          ------------------------------------------------------ */}
-      {!isAuthenticated && (
-        <>
-          {/* 1 — Apa itu Xolearn */}
-          <SectionHeader index="1" title="Apa Itu Xolearn" meta="Ikhtisar" />
-          <AnimatedContent distance={40}>
-            <SectionLede>
-              Xolearn membantu pengajar dan siswa memahami <em>bukan hanya seberapa
-              tinggi nilainya</em>, tetapi konsep mana yang belum terkuasai dan mengapa.
-              Dari situ, belajar bisa diarahkan tepat pada titik yang paling menghambat.
-            </SectionLede>
-            <Grid cols={3} className="mt-2">
-              {OVERVIEW.map((item, i) => (
-                <GridCell key={item.title}>
-                  <AnimatedContent distance={40} delay={i * 90}>
-                    <span className={cx("block", INK)}>{item.icon}</span>
-                    <h3 className={cx("mt-3 text-[15px] font-bold leading-snug", INK)}>
-                      {item.title}
-                    </h3>
-                    <p className={cx("mt-2 text-[13px] leading-relaxed", MUTED)}>
-                      {item.desc}
-                    </p>
-                  </AnimatedContent>
-                </GridCell>
-              ))}
-            </Grid>
-          </AnimatedContent>
-
-          {/* 2 — Alur kerja: keterangan dulu, foto di bawahnya */}
-          <SectionHeader index="2" title="Alur Kerja" meta="4 Langkah" />
-          <AnimatedContent distance={40}>
-            <SectionLede>
-              Satu putaran belajar berjalan berurutan. Setelah verifikasi, siklusnya
-              bisa berulang untuk konsep berikutnya sampai pemahaman benar-benar mantap.
-            </SectionLede>
-          </AnimatedContent>
-
-          <Grid cols={2} className="mt-2">
-            {WORKFLOW.map((step) => (
-              <GridCell key={step.marker} className="flex flex-col">
-                {/* Keterangan langkah — tumbuh, jadi foto selalu rata bawah */}
-                <AnimatedContent distance={40} className="flex flex-1 flex-col">
-                  <div className="flex items-center gap-3">
-                    <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand-soft text-[12px] font-bold tabular-nums text-accent">
-                      {step.marker}
-                    </span>
-                    <span className={cx("shrink-0", MUTED)}>{step.icon}</span>
-                  </div>
-                  <h3 className={cx("mt-4 text-[18px] font-bold leading-snug md:text-[20px]", INK)}>
-                    {step.title}
-                  </h3>
-                  <p className={cx("mt-2 max-w-xl text-[14px] leading-relaxed", MUTED)}>
-                    {step.desc}
-                  </p>
-                </AnimatedContent>
-
-                {/* Foto langkah — rasio asli dipertahankan (tanpa crop) */}
-                <AnimatedContent distance={40} delay={150} className="mt-6">
-                  <div className="overflow-hidden rounded-3xl bg-cell dark:bg-cell-dark">
-                    <StepPhoto step={step} isDark={isDark} eager={step.marker === "1"} />
-                  </div>
-                </AnimatedContent>
-              </GridCell>
+                <div className="flex items-center justify-between gap-3">
+                  <span className="font-mono text-[12px] font-semibold text-accent">{item.idx}</span>
+                  <span className={cx("transition-colors group-hover:text-accent", MUTED)}>
+                    {item.icon}
+                  </span>
+                </div>
+                <div>
+                  <strong className={cx("flex items-center justify-between gap-2 font-display text-[17px] font-semibold", INK)}>
+                    <span>{item.title}</span>
+                    <IconArrowRight size={15} className="icon-go-right shrink-0 text-accent" />
+                  </strong>
+                  <p className={cx("mt-1.5 text-[13.5px] leading-relaxed", MUTED)}>{item.desc}</p>
+                </div>
+              </Link>
             ))}
-          </Grid>
+          </div>
+        </section>
+      </PageContainer>
+    );
+  }
 
-          <AnimatedContent distance={40}>
-            <Alert tone="info" className="mt-8">
-              <span className="shrink-0 text-accent">
-                <IconInfo size={18} />
+  const currentStep = WORKFLOW[activeStep] || WORKFLOW[0];
+
+  return (
+    <div className="w-full">
+      {/* ── BAND 1: HERO (Warm Stone Canvas) ─────────────────────── */}
+      <section className={cx("border-b", HAIRLINE)}>
+        <div className="mx-auto max-w-[1280px] px-5 py-14 md:px-8 md:py-20 xl:px-10 xl:py-24">
+          <div className="grid grid-cols-1 items-start gap-12 lg:grid-cols-[1.15fr_0.85fr] lg:gap-16">
+            {/* Hero Left: Architectural Display Type */}
+            <div className="flex flex-col">
+              <span className="inline-flex items-center gap-2 font-mono text-[12px] font-medium text-accent">
+                <span className="inline-block h-2 w-2 bg-brand" aria-hidden="true" />
+                Evidence-Based Learning Diagnostic
               </span>
-              <span>
-                Siklus ini berulang: hasil verifikasi membuka rekomendasi baru, sehingga
-                setiap sesi menutup satu celah pemahaman sebelum lanjut ke materi berikutnya.
-              </span>
-            </Alert>
-          </AnimatedContent>
 
-          {/* 3 — Kelebihan & keterbatasan */}
-          <SectionHeader index="3" title="Kelebihan & Keterbatasan" meta="Penilaian Objektif" />
-          <AnimatedContent distance={40}>
-            <SectionLede>
-              Xolearn dipakai sebagai alat bantu diagnostik, bukan penentu tunggal.
-              Berikut hal yang jadi kekuatannya sekaligus batas yang perlu diketahui.
-            </SectionLede>
-            <Grid cols={2} className="mt-2">
-              <GridCell>
-                <h3 className={cx("flex items-center gap-2 text-[15px] font-bold", INK)}>
-                  <span className="text-positive-strong">
-                    <IconCheck size={18} />
-                  </span>
-                  Kelebihan
-                </h3>
-                <PointList
-                  items={STRENGTHS}
-                  icon={<IconCheck size={16} />}
-                  tone="text-positive-strong"
-                />
-              </GridCell>
+              <h1
+                className={cx(
+                  "mt-5 font-display text-[clamp(2.4rem,5.5vw,4.35rem)] font-medium leading-[0.98] tracking-[-0.03em]",
+                  INK
+                )}
+              >
+                Setiap jawaban ditelusuri sampai akar konsepnya.
+              </h1>
 
-              <GridCell>
-                <h3 className={cx("flex items-center gap-2 text-[15px] font-bold", INK)}>
-                  <span className="text-warning-strong">
-                    <IconAlertTriangle size={18} />
-                  </span>
-                  Keterbatasan
-                </h3>
-                <PointList
-                  items={LIMITATIONS}
-                  icon={<IconAlertTriangle size={16} />}
-                  tone="text-warning-strong"
-                />
-              </GridCell>
-            </Grid>
-          </AnimatedContent>
-
-          {/* 4 — Mulai */}
-          <SectionHeader index="4" title="Mulai" meta="Gratis untuk Siswa" />
-          <AnimatedContent distance={40}>
-            <GlassPanel variant="brand" className="p-6 md:p-10">
-              <MicroMeta>Langkah pertama</MicroMeta>
-              <h3 className={cx("mt-3 max-w-2xl text-[24px] font-extrabold leading-tight tracking-tight md:text-[30px]", INK)}>
-                Buat akun, kerjakan satu asesmen, dan lihat peta kesenjangan Anda.
-              </h3>
-              <p className={cx("mt-4 max-w-2xl text-[14px] leading-relaxed", INK)}>
-                Tidak perlu menyiapkan apa pun. Setelah masuk, Anda langsung diarahkan
-                ke asesmen pertama dan mendapatkan rekomendasi belajar dari hasilnya.
+              <p className={cx("mt-6 max-w-[50ch] text-[16px] leading-[1.6] md:text-[17px]", MUTED)}>
+                Xolearn memetakan kesenjangan pemahaman dari setiap jawaban asesmen, melacak konsep prasyarat yang rapuh, dan menyusun latihan remediasi yang tepat sasaran.
               </p>
-              <div className="mt-7 flex flex-wrap items-center gap-3">
+
+              <div className="mt-9 flex flex-wrap items-center gap-3">
                 <PrimaryButton
                   size="lg"
                   onClick={() => navigate("/register")}
                   iconRight={<IconArrowRight size={16} />}
                 >
-                  Buat Akun
+                  Mulai Sekarang
                 </PrimaryButton>
                 <OutlineButton size="lg" onClick={() => navigate("/login")}>
                   Masuk ke Akun
                 </OutlineButton>
               </div>
-            </GlassPanel>
-          </AnimatedContent>
-        </>
-      )}
+            </div>
 
-      {/* ------------------------------------------------------
-          Tampilan pengguna yang sudah masuk
-          ------------------------------------------------------ */}
-      {isAuthenticated && !isAdmin && (
-        <>
-          <SectionHeader index="1" title="Akses Cepat" meta="Pintasan" />
-          <Grid cols={2} className="mt-2">
-            <Link to="/assessments" className={quickAccessClass}>
-              <span className={cx("shrink-0", INK)}>
-                <IconBook size={20} />
-              </span>
-              <span className="min-w-0 flex-1">
-                <strong className={cx("block text-sm font-bold", INK)}>
-                  Asesmen Diagnostik
-                </strong>
-                <span className={cx("mt-0.5 block text-[12px] leading-relaxed", MUTED)}>
-                  Kerjakan soal dan kumpulkan bukti penguasaan konsep
-                </span>
-              </span>
-              <IconArrowRight size={16} className={cx("shrink-0", MUTED)} />
-            </Link>
+            {/* Hero Right: Sums Lab-inspired Propagation Trace Frame */}
+            <div
+              className={cx(
+                "rounded-[3px] border bg-cell dark:bg-cell-dark",
+                HAIRLINE
+              )}
+              aria-label="Ilustrasi alur pelacakan akar masalah konsep"
+            >
+              <div className={cx("flex items-center justify-between border-b px-5 py-3 font-mono text-[12px]", HAIRLINE)}>
+                <span className={INK}>xolearn.trace</span>
+                <span className="text-accent">root-cause path</span>
+              </div>
 
-            <Link to="/learning-path" className={quickAccessClass}>
-              <span className={cx("shrink-0", INK)}>
-                <IconCompass size={20} />
-              </span>
-              <span className="min-w-0 flex-1">
-                <strong className={cx("block text-sm font-bold", INK)}>
-                  Peta Pembelajaran
-                </strong>
-                <span className={cx("mt-0.5 block text-[12px] leading-relaxed", MUTED)}>
-                  Lihat status kompetensi kurikulum dan prasyarat materi
-                </span>
-              </span>
-              <IconArrowRight size={16} className={cx("shrink-0", MUTED)} />
-            </Link>
+              <div className="p-6">
+                <div className="relative flex flex-col">
+                  {TRACE_NODES.map((node, i) => {
+                    const isRoot = node.state === "root";
+                    return (
+                      <div key={node.code} className="relative flex gap-4 pb-6 last:pb-0">
+                        {/* Vertical thread */}
+                        {i < TRACE_NODES.length - 1 ? (
+                          <span
+                            className="absolute left-[7px] top-4 bottom-0 w-px bg-hairline dark:bg-hairline-dark"
+                            aria-hidden="true"
+                          />
+                        ) : null}
 
-            <Link to="/progress" className={quickAccessClass}>
-              <span className={cx("shrink-0", INK)}>
-                <IconChart size={20} />
-              </span>
-              <span className="min-w-0 flex-1">
-                <strong className={cx("block text-sm font-bold", INK)}>
-                  Progres &amp; Riwayat
-                </strong>
-                <span className={cx("mt-0.5 block text-[12px] leading-relaxed", MUTED)}>
-                  Telusuri pertumbuhan penguasaan materi dan histori sesi
-                </span>
-              </span>
-              <IconArrowRight size={16} className={cx("shrink-0", MUTED)} />
-            </Link>
+                        {/* Circular stepper node */}
+                        <span
+                          className={cx(
+                            "relative z-10 mt-1 h-[15px] w-[15px] shrink-0 rounded-full border-2",
+                            isRoot
+                              ? "border-brand bg-brand"
+                              : "border-rule bg-cell dark:border-rule-dark dark:bg-cell-dark"
+                          )}
+                          aria-hidden="true"
+                        />
 
-            <Link to="/profile" className={quickAccessClass}>
-              <span className={cx("shrink-0", INK)}>
-                <IconUser size={20} />
-              </span>
-              <span className="min-w-0 flex-1">
-                <strong className={cx("block text-sm font-bold", INK)}>Profil Saya</strong>
-                <span className={cx("mt-0.5 block text-[12px] leading-relaxed", MUTED)}>
-                  Kelola identitas akun dan preferensi pembelajaran
+                        {/* Node block */}
+                        <div
+                          className={cx(
+                            "min-w-0 flex-1 rounded-[2px] border px-4 py-3",
+                            isRoot
+                              ? "border-brand bg-brand-soft/60 dark:bg-brand-soft"
+                              : cx("bg-canvas dark:bg-canvas-dark", HAIRLINE)
+                          )}
+                        >
+                          <div className="flex items-center justify-between gap-2">
+                            <span
+                              className={cx(
+                                "font-mono text-[11px] font-semibold",
+                                isRoot ? "text-accent" : MUTED
+                              )}
+                            >
+                              {node.code}
+                            </span>
+                            {isRoot ? (
+                              <span className="rounded-[2px] bg-brand px-2 py-0.5 font-mono text-[10px] font-semibold text-white">
+                                Terkonfirmasi
+                              </span>
+                            ) : null}
+                          </div>
+                          <p className={cx("mt-1 font-display text-[16px] font-semibold", INK)}>
+                            {node.title}
+                          </p>
+                          <p className={cx("mt-0.5 text-[13px]", MUTED)}>{node.meta}</p>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* ── BAND 2: PRINSIP INTI (3-Column Swiss Hairline Grid) ──── */}
+      <section className={cx("border-b", HAIRLINE)}>
+        <div className="mx-auto max-w-[1280px] px-5 py-16 md:px-8 md:py-24 xl:px-10">
+          <div className="grid grid-cols-1 gap-6 md:grid-cols-[0.4fr_0.6fr] md:items-end">
+            <span className="font-mono text-[12px] font-semibold text-accent">01 · Ikhtisar</span>
+            <h2 className={cx("font-display text-[clamp(1.9rem,3.6vw,3rem)] font-medium leading-[1.06]", INK)}>
+              Bukan hanya tahu berapa nilainya, tetapi konsep mana yang patah.
+            </h2>
+          </div>
+
+          <div className={cx("mt-12 grid grid-cols-1 border-t md:grid-cols-3 md:divide-x", HAIRLINE, "divide-y md:divide-y-0 divide-hairline dark:divide-hairline-dark")}>
+            {OVERVIEW.map((item) => (
+              <div key={item.index} className="flex flex-col gap-3 py-8 md:px-8 md:first:pl-0 md:last:pr-0">
+                <span className="font-mono text-[12px] font-semibold text-accent">{item.index}</span>
+                <h3 className={cx("font-display text-[20px] font-semibold leading-snug", INK)}>
+                  {item.title}
+                </h3>
+                <p className={cx("text-[14.5px] leading-relaxed", MUTED)}>{item.desc}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* ── BAND 3: ALUR KERJA (Elevated Paper Surface + Interactive Stepper) */}
+      <section className={cx("border-b bg-cell dark:bg-cell-dark", HAIRLINE)}>
+        <div className="mx-auto max-w-[1280px] px-5 py-16 md:px-8 md:py-24 xl:px-10">
+          <div className="grid grid-cols-1 gap-6 md:grid-cols-[0.4fr_0.6fr] md:items-end">
+            <span className="font-mono text-[12px] font-semibold text-accent">02 · Alur Kerja</span>
+            <div>
+              <h2 className={cx("font-display text-[clamp(1.9rem,3.6vw,3rem)] font-medium leading-[1.06]", INK)}>
+                Empat tahap berurutan dari bukti sampai tuntas.
+              </h2>
+              <p className={cx("mt-4 max-w-[56ch] text-[15px] leading-relaxed", MUTED)}>
+                Setiap sesi asesmen menutup satu celah pemahaman sebelum peserta melangkah ke konsep berikutnya.
+              </p>
+            </div>
+          </div>
+
+          {/* Desktop interactive stepper + large framed capture */}
+          <div className="mt-12 grid grid-cols-1 items-start gap-8 lg:grid-cols-[0.42fr_0.58fr] lg:gap-12">
+            <div className={cx("flex flex-col border-t", HAIRLINE)} role="tablist" aria-label="Tahapan alur kerja Xolearn">
+              {WORKFLOW.map((step, idx) => {
+                const isActive = idx === activeStep;
+                return (
+                  <button
+                    key={step.marker}
+                    type="button"
+                    role="tab"
+                    aria-selected={isActive}
+                    onClick={() => setActiveStep(idx)}
+                    className={cx(
+                      "group flex w-full items-start gap-4 border-b py-5 text-left transition-colors",
+                      HAIRLINE,
+                      isActive ? "bg-canvas/70 px-4 dark:bg-canvas-dark/60" : "px-2 hover:bg-canvas/40 dark:hover:bg-canvas-dark/30"
+                    )}
+                  >
+                    <span
+                      className={cx(
+                        "mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full transition-colors",
+                        isActive ? "bg-brand" : "bg-rule dark:bg-rule-dark"
+                      )}
+                      aria-hidden="true"
+                    />
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-baseline gap-2.5">
+                        <span className={cx("font-mono text-[12px] font-semibold", isActive ? "text-accent" : MUTED)}>
+                          {step.marker}
+                        </span>
+                        <span className={cx("font-display text-[18px] font-semibold", INK)}>
+                          {step.title}
+                        </span>
+                      </div>
+                      <p className={cx("mt-1.5 text-[14px] leading-relaxed", MUTED)}>
+                        {step.desc}
+                      </p>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className={cx("overflow-hidden rounded-[3px] border bg-canvas dark:bg-canvas-dark", HAIRLINE)}>
+              <div className={cx("flex items-center justify-between border-b px-4 py-2.5 font-mono text-[12px]", HAIRLINE, MUTED)}>
+                <span>{currentStep.marker} / {currentStep.title}</span>
+                <span className="text-accent">tangkapan aplikasi</span>
+              </div>
+              <StepPhoto step={currentStep} isDark={isDark} eager={activeStep === 0} />
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* ── BAND 4: KELEBIHAN & KETERBATASAN (Sums Lab Dark Charcoal Band) ── */}
+      <section className="band-dark border-b border-hairline-dark">
+        <div className="mx-auto max-w-[1280px] px-5 py-16 md:px-8 md:py-24 xl:px-10">
+          <div className="grid grid-cols-1 gap-6 md:grid-cols-[0.4fr_0.6fr] md:items-end">
+            <span className="font-mono text-[12px] font-semibold text-accent">03 · Transparansi</span>
+            <div>
+              <h2 className="font-display text-[clamp(1.9rem,3.6vw,3rem)] font-medium leading-[1.06] text-ink-dark">
+                Kelebihan dan batas sistem yang perlu diketahui.
+              </h2>
+              <p className="mt-4 max-w-[56ch] text-[15px] leading-relaxed text-muted-dark">
+                Xolearn bekerja sebagai instrumen diagnostik berbasis bukti, bukan pengganti pertimbangan pengajar.
+              </p>
+            </div>
+          </div>
+
+          <div className="mt-12 grid grid-cols-1 gap-10 border-t border-hairline-dark pt-10 md:grid-cols-2 md:gap-12">
+            <div>
+              <h3 className="flex items-center gap-2 font-display text-[18px] font-semibold text-ink-dark">
+                <span className="text-positive-strong">
+                  <IconCheck size={17} />
                 </span>
-              </span>
-              <IconArrowRight size={16} className={cx("shrink-0", MUTED)} />
-            </Link>
-          </Grid>
-        </>
-      )}
-    </PageContainer>
+                Kelebihan
+              </h3>
+              <ul className="mt-4 divide-y divide-hairline-dark border-t border-hairline-dark">
+                {STRENGTHS.map((text) => (
+                  <li key={text} className="flex items-start gap-3 py-4 text-[14px] leading-relaxed text-ink-dark/90">
+                    <span className="mt-1.5 h-1.5 w-1.5 shrink-0 bg-brand" aria-hidden="true" />
+                    <span>{text}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+
+            <div>
+              <h3 className="flex items-center gap-2 font-display text-[18px] font-semibold text-ink-dark">
+                <span className="text-warning-strong">
+                  <IconAlertTriangle size={17} />
+                </span>
+                Keterbatasan
+              </h3>
+              <ul className="mt-4 divide-y divide-hairline-dark border-t border-hairline-dark">
+                {LIMITATIONS.map((text) => (
+                  <li key={text} className="flex items-start gap-3 py-4 text-[14px] leading-relaxed text-muted-dark">
+                    <span className="mt-1.5 h-1.5 w-1.5 shrink-0 bg-rule-dark" aria-hidden="true" />
+                    <span>{text}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* ── BAND 5: CLOSING CTA (Dark Band + #0000FF Architectural Frame) ── */}
+      <section className="band-dark">
+        <div className="mx-auto max-w-[1280px] px-5 py-16 md:px-8 md:py-24 xl:px-10">
+          <div className="border border-hairline-dark border-l-4 border-l-brand bg-cell-dark p-8 md:p-12">
+            <span className="font-mono text-[12px] font-semibold text-accent">04 · Mulai Gratis</span>
+            <h2 className="mt-4 max-w-3xl font-display text-[clamp(1.9rem,4vw,3.1rem)] font-medium leading-[1.06] text-ink-dark">
+              Buat akun, kerjakan satu asesmen, dan lihat peta kesenjangan Anda.
+            </h2>
+            <p className="mt-4 max-w-2xl text-[15px] leading-relaxed text-muted-dark">
+              Tidak perlu menyiapkan apa pun. Setelah masuk, Anda langsung bisa mengerjakan asesmen pertama dan menerima rekomendasi belajar terarah.
+            </p>
+            <div className="mt-8 flex flex-wrap items-center gap-3">
+              <PrimaryButton
+                size="lg"
+                onClick={() => navigate("/register")}
+                iconRight={<IconArrowRight size={16} />}
+              >
+                Buat Akun
+              </PrimaryButton>
+              <button
+                type="button"
+                onClick={() => navigate("/login")}
+                className="inline-flex min-h-[50px] items-center justify-center rounded-[3px] border border-rule-dark px-6 text-[14.5px] font-semibold text-ink-dark transition-colors hover:border-ink-dark hover:bg-canvas-dark"
+              >
+                Masuk ke Akun
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
   );
 }

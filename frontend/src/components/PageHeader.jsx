@@ -6,7 +6,6 @@
 // Dipisahkan dari konten oleh satu garis horizontal.
 // ============================================================
 
-import FoldText from "./FoldText";
 import { Eyebrow, DisplayHeading, MUTED, RULE, cx } from "./ui";
 
 export default function PageHeader({
@@ -19,28 +18,21 @@ export default function PageHeader({
   return (
     <header
       className={cx(
-        // Garis bawah dibuat full-bleed ke tepi PageContainer dan memakai
-        // RULE (sama seperti SectionHeader) supaya kedua garis yang
-        // berurutan di satu halaman punya panjang + warna yang identik.
-        "-mx-5 border-b px-5 pb-8 md:-mx-8 md:px-8 md:pb-10 xl:-mx-10 xl:px-10",
+        "border-b pb-8 md:pb-10",
         RULE,
         className
       )}
     >
       {badge
         ? typeof badge === "string"
-          ? <Eyebrow>{badge}</Eyebrow>
+          ? <Eyebrow className="font-mono text-[12px] text-accent">{badge}</Eyebrow>
           : badge
         : null}
       {title ? (
         <DisplayHeading
-          className={cx("max-w-4xl text-display", badge ? "mt-4" : "")}
+          className={cx("max-w-4xl text-display leading-[1.02]", badge ? "mt-3" : "")}
         >
-          {typeof title === "string" ? (
-            <FoldText>{title}</FoldText>
-          ) : (
-            title
-          )}
+          {title}
         </DisplayHeading>
       ) : null}
       {description ? (

@@ -391,7 +391,7 @@ export default function AdminAiSettingsPage() {
               description="Tambahkan API key provider di bawah agar fitur diagnosis AI Xolearn bisa berjalan."
             />
           ) : (
-            <div className={cx("table-cards mt-8 overflow-x-auto rounded-3xl border", HAIRLINE)}>
+            <div className={cx("table-cards mt-8 overflow-x-auto rounded-[3px] border", HAIRLINE)}>
               <table className={TABLE_CLASS}>
                 <thead>
                   <tr>

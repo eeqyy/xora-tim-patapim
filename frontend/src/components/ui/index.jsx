@@ -26,9 +26,9 @@ export const MUTED = "text-muted dark:text-muted-dark";
 
 /* Pil filter / chip (target sentuh >=44px). */
 export const CHIP_CLASS =
-  "inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full border px-5 text-[13px] font-semibold transition-[background-color,border-color,color,transform] duration-150 ease-out active:scale-[.98]";
+  "inline-flex min-h-[40px] items-center justify-center gap-2 rounded-[3px] border px-4 text-[13px] font-semibold transition-[background-color,border-color,color,transform] duration-150 ease-out active:translate-y-px";
 export const CHIP_INACTIVE =
-  "border-hairline bg-transparent text-ink hover:border-brand hover:text-accent dark:border-hairline-dark dark:text-ink-dark dark:hover:border-brand dark:hover:text-accent";
+  "border-hairline bg-cell text-ink hover:border-ink dark:border-hairline-dark dark:bg-cell-dark dark:text-ink-dark dark:hover:border-ink-dark";
 export const CHIP_ACTIVE = "border-brand bg-brand text-white hover:bg-brand-hover";
 
 /* ------------------------------------------------------------
@@ -87,7 +87,7 @@ export function SectionHeader({ index, title, meta, id, sticky = true, className
         "border-t",
         RULE,
         sticky
-          ? "-mx-5 px-5 md:-mx-8 md:px-8 xl:-mx-10 xl:px-10 sticky top-[var(--header-h,68px)] z-30 bg-canvas/95 backdrop-blur-sm dark:bg-canvas-dark/95 mt-14 mb-8 pt-2 pb-1 md:mt-20 md:mb-10 md:pt-2.5"
+          ? "sticky top-[var(--header-h,58px)] z-30 bg-canvas dark:bg-canvas-dark mt-14 mb-8 py-3 md:mt-20 md:mb-10"
           : "mt-14 mb-8 pt-6 md:mt-20 md:mb-10 md:pt-7",
         className
       )}
@@ -100,14 +100,14 @@ export function SectionHeader({ index, title, meta, id, sticky = true, className
       >
         <div className="flex min-w-0 items-baseline gap-3">
           {index ? (
-            <span className="text-[13px] font-bold tabular-nums text-accent">
-              {index}
+            <span className="font-mono text-[13px] font-semibold tabular-nums text-accent">
+              {String(index).padStart(2, "0")}
             </span>
           ) : null}
           <h2
             id={id}
             className={cx(
-              "min-w-0 scroll-mt-[calc(var(--header-h,68px)+16px)] text-[15px] font-semibold",
+              "min-w-0 scroll-mt-[calc(var(--header-h,58px)+16px)] text-[16px] font-semibold",
               sticky && "truncate",
               INK
             )}
@@ -116,7 +116,7 @@ export function SectionHeader({ index, title, meta, id, sticky = true, className
           </h2>
         </div>
         {meta ? (
-          <MicroMeta className={cx(sticky && "shrink-0")}>
+          <MicroMeta className={cx("font-mono", sticky && "shrink-0")}>
             {meta}
           </MicroMeta>
         ) : null}
@@ -218,7 +218,7 @@ export function SeverityBadge({ tone = "neutral", className = "", children }) {
   return (
     <span
       className={cx(
-        "inline-flex items-center rounded-full px-3 py-1 text-[12px] font-semibold",
+        "inline-flex items-center rounded-[2px] px-2.5 py-0.5 text-[12px] font-medium",
         SEVERITY_STYLES[tone] || SEVERITY_STYLES.neutral,
         className
       )}
@@ -228,14 +228,14 @@ export function SeverityBadge({ tone = "neutral", className = "", children }) {
   );
 }
 
-/* GhostButton — aksi sekunder (pil, garis tipis) */
+/* GhostButton — aksi sekunder (sudut tajam, garis tipis) */
 export function GhostButton({ className = "", children, ...rest }) {
   return (
     <button
       className={cx(
-        "inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full border px-5 text-[14px] font-semibold transition-[background-color,border-color,color,transform] duration-150 ease-out active:scale-[.98]",
-        "border-hairline text-ink hover:border-brand hover:text-accent",
-        "dark:border-hairline-dark dark:text-ink-dark dark:hover:border-brand dark:hover:text-accent",
+        "inline-flex min-h-[42px] items-center justify-center gap-2 rounded-[3px] border px-4 text-[13.5px] font-semibold transition-[background-color,border-color,color,transform] duration-150 ease-out active:translate-y-px",
+        "border-rule bg-transparent text-ink hover:border-ink hover:bg-cell",
+        "dark:border-rule-dark dark:text-ink-dark dark:hover:border-ink-dark dark:hover:bg-cell-dark",
         className
       )}
       {...rest}
@@ -292,8 +292,8 @@ export function ChecklistRow({ marker, title, description, children, className =
   return (
     <div className={cx("border-t py-6", HAIRLINE, className)}>
       <div className="flex items-start gap-4">
-        <span className="mt-0.5 inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand-soft text-[12px] font-bold tabular-nums text-accent">
-          {marker}
+        <span className="mt-0.5 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-[2px] border border-brand/30 bg-brand-soft font-mono text-[12px] font-semibold tabular-nums text-accent">
+          {String(marker).padStart(2, "0")}
         </span>
         <div className="min-w-0 flex-1">
           <h3 className={cx("text-[15px] font-bold leading-snug", INK)}>{title}</h3>
@@ -311,7 +311,7 @@ export function ChecklistRow({ marker, title, description, children, className =
    Kelas bidang formulir & tabel (dipakai lintas halaman)
    ------------------------------------------------------------ */
 export const INPUT_CLASS =
-  "block w-full min-h-[48px] rounded-2xl border border-hairline bg-canvas px-4 py-2.5 text-[14px] text-ink placeholder:text-muted outline-2 outline-transparent -outline-offset-[3px] focus:border-accent focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-50 dark:border-hairline-dark dark:bg-canvas-dark dark:text-ink-dark dark:placeholder:text-muted-dark";
+  "block w-full min-h-[44px] rounded-[3px] border border-hairline bg-cell px-3.5 py-2 text-[14px] text-ink placeholder:text-muted outline-2 outline-transparent -outline-offset-[3px] focus:border-accent focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-50 dark:border-hairline-dark dark:bg-cell-dark dark:text-ink-dark dark:placeholder:text-muted-dark";
 
 export const TH_CLASS = cx(
   "border-b px-3 py-3 text-left text-[12px] font-semibold tabular-nums align-bottom",
@@ -404,7 +404,7 @@ export function Alert({ tone = "info", className = "", children }) {
     <div
       role={tone === "error" ? "alert" : "status"}
       className={cx(
-        "flex items-start gap-3 rounded-2xl border px-4 py-3 text-[13px] leading-relaxed",
+        "flex items-start gap-3 rounded-[3px] border px-4 py-3 text-[13px] leading-relaxed",
         ALERT_STYLES[tone] || ALERT_STYLES.info,
         className
       )}

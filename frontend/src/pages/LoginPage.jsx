@@ -145,20 +145,9 @@ export default function LoginPage() {
           variant="elevated"
           className="order-1 w-full p-7 sm:p-8 lg:order-2 lg:p-9"
         >
-          <div className="flex items-center gap-3">
-            <img
-              src="/logo-mark.png"
-              alt=""
-              aria-hidden="true"
-              className="logo-mark h-10 w-10 shrink-0 object-contain dark:hidden"
-            />
-            <img
-              src="/logo-mark-light.png"
-              alt=""
-              aria-hidden="true"
-              className="logo-mark hidden h-10 w-10 shrink-0 object-contain dark:block"
-            />
-            <span className={cx("text-[19px] font-extrabold tracking-[-0.02em]", INK)}>
+          <div className="flex items-center gap-2.5">
+            <span className="inline-block h-3 w-3 shrink-0 bg-brand" aria-hidden="true" />
+            <span className={cx("font-display text-[19px] font-semibold tracking-[-0.02em]", INK)}>
               Xolearn
             </span>
           </div>
@@ -209,7 +198,7 @@ export default function LoginPage() {
                   onClick={() => setShowPassword((v) => !v)}
                   aria-pressed={showPassword}
                   aria-label={showPassword ? "Sembunyikan password" : "Tampilkan password"}
-                  className="absolute right-1.5 top-1/2 inline-flex min-h-[44px] -translate-y-1/2 items-center rounded-full px-3 text-[12px] font-semibold text-accent transition-colors hover:text-accent-hover"
+                  className="absolute right-1.5 top-1/2 inline-flex min-h-[40px] -translate-y-1/2 items-center rounded-[2px] px-3 text-[12px] font-semibold text-accent transition-colors hover:text-accent-hover"
                 >
                   {showPassword ? "Sembunyikan" : "Lihat"}
                 </button>

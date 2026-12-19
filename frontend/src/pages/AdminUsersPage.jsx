@@ -353,7 +353,7 @@ export default function AdminUsersPage() {
 
       {!initialLoading && visible.length > 0 && (
         <AnimatedContent>
-          <div className={cx("table-cards mt-8 overflow-x-auto rounded-3xl border", HAIRLINE)}>
+          <div className={cx("table-cards mt-8 overflow-x-auto rounded-[3px] border", HAIRLINE)}>
             <table className={TABLE_CLASS}>
               <caption className={CAPTION_CLASS}>
                 Menampilkan {visible.length} dari {total} akun{isLoading ? " · memuat…" : ""}. Akun

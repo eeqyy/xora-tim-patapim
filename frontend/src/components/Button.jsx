@@ -9,19 +9,19 @@
 import { cx } from "./ui";
 
 const VARIANT_CLASSES = {
-  primary: "bg-brand text-white hover:bg-brand-hover active:scale-[.98]",
+  primary: "bg-brand text-white hover:bg-brand-hover active:translate-y-px",
   secondary:
-    "border border-hairline text-ink hover:border-brand hover:text-accent active:scale-[.98] dark:border-hairline-dark dark:text-ink-dark dark:hover:border-brand dark:hover:text-accent",
+    "border border-hairline bg-cell text-ink hover:border-ink hover:bg-canvas active:translate-y-px dark:border-hairline-dark dark:bg-cell-dark dark:text-ink-dark dark:hover:border-ink-dark",
   outline:
-    "border border-hairline text-ink hover:border-brand hover:text-accent active:scale-[.98] dark:border-hairline-dark dark:text-ink-dark dark:hover:border-brand dark:hover:text-accent",
-  danger: "border border-error-strong text-error-ink hover:bg-error-soft active:scale-[.98]",
+    "border border-rule bg-transparent text-ink hover:border-ink hover:bg-cell active:translate-y-px dark:border-rule-dark dark:text-ink-dark dark:hover:border-ink-dark dark:hover:bg-cell-dark",
+  danger: "border border-error-strong bg-transparent text-error-ink hover:bg-error-soft active:translate-y-px",
   ghost: "text-accent hover:underline px-0",
 };
 
 const SIZE_CLASSES = {
-  sm: "min-h-[44px] px-4 text-[13px]",
-  md: "min-h-[48px] px-5 text-[14px]",
-  lg: "min-h-[56px] px-7 text-[15px]",
+  sm: "min-h-[40px] px-3.5 text-[13px]",
+  md: "min-h-[44px] px-5 text-[14px]",
+  lg: "min-h-[50px] px-6 text-[14.5px]",
 };
 
 export default function Button({
@@ -45,7 +45,7 @@ export default function Button({
     <button
       type={type}
       className={cx(
-        "inline-flex items-center justify-center gap-2 rounded-full font-semibold transition-[background-color,border-color,color,transform] duration-150 ease-out",
+        "inline-flex items-center justify-center gap-2 rounded-[3px] font-semibold transition-[background-color,border-color,color,transform] duration-150 ease-out",
         "disabled:cursor-not-allowed disabled:opacity-50",
         sizeClass,
         variantClass,

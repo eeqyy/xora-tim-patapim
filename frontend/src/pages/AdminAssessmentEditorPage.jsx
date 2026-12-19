@@ -656,7 +656,7 @@ export default function AdminAssessmentEditorPage({ assessmentId }) {
                 />
               ) : (
                 <AnimatedContent>
-                <div className={cx("table-cards mt-8 overflow-x-auto rounded-3xl border", HAIRLINE)}>
+                <div className={cx("table-cards mt-8 overflow-x-auto rounded-[3px] border", HAIRLINE)}>
                   <table className={TABLE_CLASS}>
                     <caption className={CAPTION_CLASS}>
                       {questions.length} soal tersusun sesuai nomor urut. Tombol naik/turun mengubah

@@ -61,7 +61,7 @@ export default function StatusBadge({
   return (
     <span
       className={cx(
-        "inline-flex items-center gap-2 rounded-full border px-3 py-1 text-[12px] font-semibold",
+        "inline-flex items-center gap-1.5 rounded-[2px] border px-2.5 py-0.5 text-[12px] font-medium",
         VARIANT_CLASSES[effectiveVariant] || VARIANT_CLASSES.neutral,
         className
       )}

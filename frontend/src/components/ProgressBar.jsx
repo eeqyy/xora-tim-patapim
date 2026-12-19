@@ -53,7 +53,7 @@ export default function ProgressBar({
       )}
       <div
         className={cx(
-          "w-full overflow-hidden rounded-full bg-cell dark:bg-cell-dark",
+          "w-full overflow-hidden rounded-[2px] bg-hairline/50 dark:bg-hairline-dark",
           HEIGHT[size] || HEIGHT.md
         )}
         role="progressbar"
@@ -63,7 +63,7 @@ export default function ProgressBar({
       >
         <div
           className={cx(
-            "h-full w-full origin-left rounded-full transition-transform duration-500 motion-reduce:transition-none",
+            "h-full w-full origin-left rounded-[2px] transition-transform duration-500 motion-reduce:transition-none",
             fillClass
           )}
           style={{ transform: `scaleX(${percent / 100})` }}

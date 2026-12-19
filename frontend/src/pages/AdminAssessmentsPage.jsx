@@ -259,7 +259,7 @@ export default function AdminAssessmentsPage() {
 
       {!isLoading && visible.length > 0 && (
         <AnimatedContent>
-          <div className={cx("table-cards mt-8 overflow-x-auto rounded-3xl border", HAIRLINE)}>
+          <div className={cx("table-cards mt-8 overflow-x-auto rounded-[3px] border", HAIRLINE)}>
             <table className={TABLE_CLASS}>
               <caption className={CAPTION_CLASS}>
                 Menampilkan {visible.length} dari {assessments.length} asesmen. Kolom “Aksi”

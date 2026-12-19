@@ -153,10 +153,10 @@ export default function ProgressPage() {
   }
 
   const tabBase =
-    "inline-flex min-h-[44px] items-center whitespace-nowrap rounded-full px-4 py-2.5 text-[13px] font-semibold transition-colors";
-  const tabActive = "bg-brand-soft text-accent";
+    "inline-flex min-h-[42px] items-center whitespace-nowrap rounded-[3px] border border-transparent px-4 py-2 text-[13px] font-semibold transition-colors";
+  const tabActive = "border-brand bg-brand text-white";
   const tabInactive =
-    "text-muted hover:bg-cell hover:text-ink dark:text-muted-dark dark:hover:bg-cell-dark dark:hover:text-ink-dark";
+    "border-hairline bg-cell text-ink hover:border-ink dark:border-hairline-dark dark:bg-cell-dark dark:text-ink-dark dark:hover:border-ink-dark";
 
   const chipBase = CHIP_CLASS;
   const chipActive = CHIP_ACTIVE;
@@ -346,7 +346,7 @@ export default function ProgressPage() {
                     )}
                   >
                     <div className="flex min-w-0 flex-1 items-start gap-3">
-                      <span className="mt-0.5 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-brand-soft text-[12px] font-bold tabular-nums text-accent">
+                      <span className="mt-0.5 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-[2px] bg-brand-soft font-mono text-[12px] font-semibold tabular-nums text-accent">
                         {idx + 1}
                       </span>
                       <div className="min-w-0 flex-1">
@@ -570,7 +570,7 @@ export default function ProgressPage() {
               >
                 <span
                   className={cx(
-                    "flex h-9 w-9 shrink-0 items-center justify-center rounded-full border text-accent",
+                    "flex h-9 w-9 shrink-0 items-center justify-center rounded-[3px] border text-accent",
                     HAIRLINE
                   )}
                 >

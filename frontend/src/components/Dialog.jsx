@@ -62,7 +62,7 @@ export default function Dialog({
       aria-labelledby={title ? titleId : undefined}
       aria-describedby={description ? descId : undefined}
       className={cx(
-        "dialog-panel w-[calc(100vw-2rem)] max-w-md rounded-2xl border bg-canvas p-0 text-ink dark:bg-canvas-dark dark:text-ink-dark",
+        "dialog-panel w-[calc(100vw-2rem)] max-w-md rounded-[3px] border bg-cell p-0 text-ink dark:bg-cell-dark dark:text-ink-dark",
         HAIRLINE,
         className
       )}
