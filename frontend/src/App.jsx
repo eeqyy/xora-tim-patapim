@@ -3,6 +3,7 @@
 // frontend/src/App.jsx
 // ============================================================
 
+import { MotionConfig } from "framer-motion";
 import { TransitionProvider } from "./context/TransitionContext";
 import { ThemeProvider } from "./context/ThemeContext";
 import { ToastProvider } from "./context/ToastContext";
@@ -234,20 +235,22 @@ function AppContent() {
 
 export default function App() {
   return (
-    <TransitionProvider>
-      <ThemeProvider>
-        <ToastProvider>
-          <DialogProvider>
-            <AuthProvider>
-              <RouterProvider>
-                <DashboardFilterProvider>
-                  <AppContent />
-                </DashboardFilterProvider>
-              </RouterProvider>
-            </AuthProvider>
-          </DialogProvider>
-        </ToastProvider>
-      </ThemeProvider>
-    </TransitionProvider>
+    <MotionConfig reducedMotion="user">
+      <TransitionProvider>
+        <ThemeProvider>
+          <ToastProvider>
+            <DialogProvider>
+              <AuthProvider>
+                <RouterProvider>
+                  <DashboardFilterProvider>
+                    <AppContent />
+                  </DashboardFilterProvider>
+                </RouterProvider>
+              </AuthProvider>
+            </DialogProvider>
+          </ToastProvider>
+        </ThemeProvider>
+      </TransitionProvider>
+    </MotionConfig>
   );
 }
