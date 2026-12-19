@@ -29,13 +29,9 @@ const TransitionContext = createContext(null);
    Overlay dirender lebih lambat sedikit dari perintah React, jadi ada
    `SLACK` sebelum titik tukar supaya layar dipastikan sudah tertutup
    penuh saat tema berganti. */
-const COVER_MS = 380;
-const HOLD_MS = 240; // jeda saat layar tertutup penuh agar efek pixel terlihat jelas
-const REVEAL_MS = 450;
-
-/* Gaya pixel (ReactBits PixelSwap): sisi pixel & skala awalnya. */
-const PIXEL_SIZE = 88;
-const PIXEL_SCALE = 0.35;
+const COVER_MS = 240;
+const HOLD_MS = 80;
+const REVEAL_MS = 280;
 
 const prefersReducedMotion = () =>
   typeof window !== "undefined" &&
@@ -57,21 +53,17 @@ const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 export function TransitionProvider({ children }) {
   const [phase, setPhase] = useState("idle");
-  /* Tema TUJUAN (`light`/`dark`) untuk satu transisi. Dipakai PixelSwap
-     supaya warna panel penutup = warna tema yang akan muncul: gelap →
-     terang berarti panel putih, terang → gelap berarti panel gelap.
-     Dengan begitu layar yang tertutup penuh sudah sewarna dengan tema
-     baru, jadi saat tema berganti tidak ada kedipan sama sekali. */
-  const [targetTheme, setTargetTheme] = useState(null);
   const runningRef = useRef(false);
 
-  const run = useCallback(async (fn, options) => {
+  const run = useCallback(async (fn) => {
     if (typeof fn !== "function") return;
-    if (runningRef.current) return;
+    if (prefersReducedMotion() || runningRef.current) {
+      fn();
+      return;
+    }
 
     runningRef.current = true;
     try {
-      setTargetTheme(options && options.targetTheme ? options.targetTheme : null);
       setPhase("cover");
       await wait(COVER_MS);
       fn();

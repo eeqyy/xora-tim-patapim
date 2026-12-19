@@ -23,6 +23,7 @@ import {
 } from "../services/api";
 import { useRouter } from "../context/RouterContext";
 import { useDialog } from "../context/DialogContext";
+import { IconInfo } from "../components/Icons";
 import AssessmentMetaFields from "../components/AssessmentMetaFields";
 import {
   PageContainer,
@@ -65,14 +66,13 @@ const DIFF_LABELS = { EASY: "Mudah", MEDIUM: "Sedang", HARD: "Sulit" };
 const DIFF_VARIANT = { EASY: "success", MEDIUM: "warning", HARD: "error" };
 
 const CAPTION_CLASS = cx(
-  "border-b px-3 py-3 text-left tabular-nums text-[10px] font-bold uppercase tracking-widest",
-  "border-hairline text-muted dark:border-hairline-dark dark:text-muted-dark md:text-[11px]"
+  "border-b px-3 py-3 text-left tabular-nums text-[12px] font-semibold",
+  "border-hairline text-muted dark:border-hairline-dark dark:text-muted-dark"
 );
 
-const HINT_CLASS = cx("text-[11px] leading-snug", MUTED);
+const HINT_CLASS = cx("text-[12px] leading-snug", MUTED);
 
-const ERROR_CLASS =
-  "tabular-nums text-[10px] font-bold uppercase tracking-widest text-accent";
+const ERROR_CLASS = "tabular-nums text-[12px] font-semibold text-error-strong";
 
 const FIELD_GRID = "grid grid-cols-1 gap-4 md:grid-cols-2";
 
@@ -804,7 +804,7 @@ export default function AdminAssessmentEditorPage({ assessmentId }) {
                           aria-invalid={questionErrors.conceptId ? "true" : undefined}
                           aria-describedby="question-concept-hint"
                         >
-                          <option value="">— Pilih konsep —</option>
+                          <option value="">Pilih konsep</option>
                           {conceptOptions.map((c) => (
                             <option key={c.id} value={c.id}>
                               {c.name}
@@ -853,14 +853,20 @@ export default function AdminAssessmentEditorPage({ assessmentId }) {
                           <option value="CODE">Kode</option>
                         </Select>
                         {questionForm.type === "ESSAY" && (
-                          <p className={cx(HINT_CLASS, "text-accent")}>
-                            ℹ️ Soal Esai tersimpan aman di bank soal dan otomatis dikecualikan dari
-                            asesmen learner sampai penilaian otomatis esai aktif.
+                          <p className={cx(HINT_CLASS, "flex items-start gap-1.5 text-accent")}>
+                            <IconInfo size={14} className="mt-0.5 shrink-0" />
+                            <span>
+                              Soal Esai tersimpan aman di bank soal dan otomatis dikecualikan dari
+                              asesmen learner sampai penilaian otomatis esai aktif.
+                            </span>
                           </p>
                         )}
                         {questionForm.type === "DRAG_DROP" && (
-                          <p className={cx(HINT_CLASS, "text-accent")}>
-                            ℹ️ Struktur Drag &amp; Drop memetakan item ke target yang tervalidasi.
+                          <p className={cx(HINT_CLASS, "flex items-start gap-1.5 text-accent")}>
+                            <IconInfo size={14} className="mt-0.5 shrink-0" />
+                            <span>
+                              Struktur Drag &amp; Drop memetakan item ke target yang tervalidasi.
+                            </span>
                           </p>
                         )}
                       </Field>
@@ -882,8 +888,8 @@ export default function AdminAssessmentEditorPage({ assessmentId }) {
                     </div>
 
                     <fieldset className="mt-6">
-                      <legend className="tabular-nums text-[10px] font-bold uppercase tracking-widest text-muted dark:text-muted-dark md:text-[11px]">
-                        Kunci jawaban — {Q_TYPE_LABELS[questionForm.type]}
+                      <legend className="text-[13px] font-semibold text-muted dark:text-muted-dark">
+                        Kunci jawaban: {Q_TYPE_LABELS[questionForm.type]}
                       </legend>
 
                       <div className="mt-4 flex flex-col gap-4">
@@ -919,7 +925,7 @@ export default function AdminAssessmentEditorPage({ assessmentId }) {
                                 {optionLines.length === 0 && <option value="A">A</option>}
                                 {optionLines.map((option, index) => (
                                   <option key={index} value={LETTERS[index]}>
-                                    {LETTERS[index]} — {option}
+                                    {LETTERS[index]}: {option}
                                   </option>
                                 ))}
                               </Select>
@@ -1027,7 +1033,7 @@ export default function AdminAssessmentEditorPage({ assessmentId }) {
                               <div className="flex flex-col gap-1.5">
                                 <span
                                   id="question-mapping-label"
-                                  className="tabular-nums text-[10px] font-bold uppercase tracking-widest text-muted dark:text-muted-dark md:text-[11px]"
+                                  className="text-[13px] font-semibold text-muted dark:text-muted-dark"
                                 >
                                   Pasangan benar
                                 </span>

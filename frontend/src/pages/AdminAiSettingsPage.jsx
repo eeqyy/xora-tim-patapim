@@ -325,7 +325,7 @@ export default function AdminAiSettingsPage() {
           <GlassPanel variant="subtle" className="mt-8 p-5 md:p-6">
             <div className="grid grid-cols-1 gap-5 md:grid-cols-4">
               <div className="flex flex-col gap-1.5">
-                <span className={cx("text-[11px] font-semibold uppercase tracking-[0.16em]", MUTED)}>
+                <span className={cx("text-[12px] font-semibold", MUTED)}>
                   Provider
                 </span>
                 <span className={cx("text-[15px] font-bold", INK)}>
@@ -333,7 +333,7 @@ export default function AdminAiSettingsPage() {
                 </span>
               </div>
               <div className="flex flex-col gap-1.5">
-                <span className={cx("text-[11px] font-semibold uppercase tracking-[0.16em]", MUTED)}>
+                <span className={cx("text-[12px] font-semibold", MUTED)}>
                   Model
                 </span>
                 <span className={cx("text-[13px] font-bold break-all", INK)}>
@@ -341,7 +341,7 @@ export default function AdminAiSettingsPage() {
                 </span>
               </div>
               <div className="flex flex-col gap-1.5">
-                <span className={cx("text-[11px] font-semibold uppercase tracking-[0.16em]", MUTED)}>
+                <span className={cx("text-[12px] font-semibold", MUTED)}>
                   Sumber
                 </span>
                 <span className={cx("text-[13px] font-bold", INK)}>
@@ -349,7 +349,7 @@ export default function AdminAiSettingsPage() {
                 </span>
               </div>
               <div className="flex flex-col gap-1.5">
-                <span className={cx("text-[11px] font-semibold uppercase tracking-[0.16em]", MUTED)}>
+                <span className={cx("text-[12px] font-semibold", MUTED)}>
                   Status
                 </span>
                 <span>
@@ -483,7 +483,7 @@ export default function AdminAiSettingsPage() {
           <SectionHeader
             id="ai-form"
             index="3"
-            title={editing ? `Ubah Provider — ${form.label}` : "Tambah Provider"}
+            title={editing ? `Ubah Provider: ${form.label}` : "Tambah Provider"}
           />
 
           <AnimatedContent>
@@ -567,7 +567,7 @@ export default function AdminAiSettingsPage() {
                       onChange={(e) => updateForm({ model: e.target.value })}
                       required
                     >
-                      <option value="">— Pilih model —</option>
+                      <option value="">Pilih model</option>
                       {models.map((m) => (
                         <option key={m.id} value={m.id}>
                           {m.id}
@@ -631,8 +631,8 @@ export default function AdminAiSettingsPage() {
                 <Alert tone={testResult.ok ? "success" : "error"}>
                   <div className="flex flex-col gap-1">
                     <strong>
-                      {testResult.ok ? "Uji berhasil" : "Uji gagal"} — {testResult.status}
-                      {testResult.duration_ms ? ` · ${testResult.duration_ms} ms` : ""}
+                      {testResult.ok ? "Uji berhasil" : "Uji gagal"}: {testResult.status}
+                      {testResult.duration_ms ? ` (${testResult.duration_ms} ms)` : ""}
                     </strong>
                     {testResult.message && <span>{testResult.message}</span>}
                     {testResult.error_category && (

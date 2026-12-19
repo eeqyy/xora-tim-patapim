@@ -606,7 +606,7 @@ export default function AssessmentListPage() {
             </p>
 
             {/* Material Filter Chips */}
-            <div className="flex flex-wrap gap-2">
+            <div className="flex flex-wrap gap-2" role="group" aria-label="Filter materi">
               {[
                 { key: "ALL", label: "Semua Topik" },
                 { key: "HTML", label: "HTML" },
@@ -618,6 +618,7 @@ export default function AssessmentListPage() {
                   <button
                     key={chip.key}
                     type="button"
+                    aria-pressed={isActive}
                     onClick={() => setSelectedMaterialFilter(chip.key)}
                     className={cx(
                       CHIP_CLASS,

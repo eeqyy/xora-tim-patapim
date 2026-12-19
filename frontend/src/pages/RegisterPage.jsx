@@ -258,7 +258,7 @@ export default function RegisterPage() {
                   onClick={() => setShowPassword((v) => !v)}
                   aria-pressed={showPassword}
                   aria-label={showPassword ? "Sembunyikan password" : "Tampilkan password"}
-                  className="absolute right-1.5 top-1/2 inline-flex min-h-[44px] -translate-y-1/2 items-center rounded-full px-3 text-[11px] font-semibold uppercase tracking-[0.12em] text-accent transition-colors hover:text-accent-hover"
+                  className="absolute right-1.5 top-1/2 inline-flex min-h-[44px] -translate-y-1/2 items-center rounded-full px-3 text-[12px] font-semibold text-accent transition-colors hover:text-accent-hover"
                 >
                   {showPassword ? "Sembunyikan" : "Lihat"}
                 </button>

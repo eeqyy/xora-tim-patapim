@@ -57,8 +57,8 @@ const SORT_OPTIONS = [
 ];
 
 const CAPTION_CLASS = cx(
-  "border-b px-3 py-3 text-left tabular-nums text-[10px] font-bold uppercase tracking-widest",
-  "border-hairline text-muted dark:border-hairline-dark dark:text-muted-dark md:text-[11px]"
+  "border-b px-3 py-3 text-left tabular-nums text-[12px] font-semibold",
+  "border-hairline text-muted dark:border-hairline-dark dark:text-muted-dark"
 );
 
 const typeVariant = (type) => {

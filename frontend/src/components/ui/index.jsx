@@ -9,6 +9,7 @@
 // ============================================================
 
 import React from "react";
+import { IconChevronDown } from "../Icons";
 
 export function cx(...parts) {
   return parts.filter(Boolean).join(" ");
@@ -37,7 +38,7 @@ export function Eyebrow({ as: Tag = "span", className = "", children, ...rest })
   return (
     <Tag
       className={cx(
-        "inline-flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.18em]",
+        "inline-flex items-center gap-2 text-[13px] font-medium",
         MUTED,
         className
       )}
@@ -48,12 +49,12 @@ export function Eyebrow({ as: Tag = "span", className = "", children, ...rest })
   );
 }
 
-/* MicroMeta — metadata mikro (sans, uppercase, tracking lebar). */
+/* MicroMeta — metadata mikro (sans, sentence case, tabular-nums). */
 export function MicroMeta({ as: Tag = "span", className = "", children, ...rest }) {
   return (
     <Tag
       className={cx(
-        "text-[11px] font-semibold uppercase tracking-[0.16em] tabular-nums",
+        "text-[12px] font-medium tabular-nums",
         MUTED,
         className
       )}
@@ -82,12 +83,11 @@ export function DisplayHeading({ as: Tag = "h1", className = "", children, ...re
 export function SectionHeader({ index, title, meta, id, sticky = true, className = "" }) {
   return (
     <div
-      id={id}
       className={cx(
         "border-t",
         RULE,
         sticky
-          ? "-mx-5 px-5 md:-mx-8 md:px-8 xl:-mx-10 xl:px-10 sticky top-[var(--header-h,68px)] z-30 scroll-mt-[calc(var(--header-h,68px)+8px)] bg-canvas/95 backdrop-blur-sm dark:bg-canvas-dark/95 mt-14 mb-8 pt-1 md:mt-20 md:mb-10 md:pt-1.5"
+          ? "-mx-5 px-5 md:-mx-8 md:px-8 xl:-mx-10 xl:px-10 sticky top-[var(--header-h,68px)] z-30 bg-canvas/95 backdrop-blur-sm dark:bg-canvas-dark/95 mt-14 mb-8 pt-2 pb-1 md:mt-20 md:mb-10 md:pt-2.5"
           : "mt-14 mb-8 pt-6 md:mt-20 md:mb-10 md:pt-7",
         className
       )}
@@ -98,28 +98,25 @@ export function SectionHeader({ index, title, meta, id, sticky = true, className
           sticky ? "flex-nowrap" : "flex-wrap gap-y-1"
         )}
       >
-        <div className="flex min-w-0 items-baseline gap-4">
+        <div className="flex min-w-0 items-baseline gap-3">
           {index ? (
-            <span className="enter-rise text-[12px] font-bold tabular-nums text-accent" style={{ "--i": 0 }}>
+            <span className="text-[13px] font-bold tabular-nums text-accent">
               {index}
             </span>
           ) : null}
           <h2
+            id={id}
             className={cx(
-              "min-w-0 text-[13px] font-semibold uppercase tracking-[0.16em]",
+              "min-w-0 scroll-mt-[calc(var(--header-h,68px)+16px)] text-[15px] font-semibold",
               sticky && "truncate",
               INK
             )}
           >
-            {typeof title === "string" ? (
-              <ScrollText variant="label">{title}</ScrollText>
-            ) : (
-              title
-            )}
+            {title}
           </h2>
         </div>
         {meta ? (
-          <MicroMeta className={cx("enter-rise", sticky && "shrink-0")} style={{ "--i": 1 }}>
+          <MicroMeta className={cx(sticky && "shrink-0")}>
             {meta}
           </MicroMeta>
         ) : null}
@@ -221,7 +218,7 @@ export function SeverityBadge({ tone = "neutral", className = "", children }) {
   return (
     <span
       className={cx(
-        "inline-flex items-center rounded-full px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.12em]",
+        "inline-flex items-center rounded-full px-3 py-1 text-[12px] font-semibold",
         SEVERITY_STYLES[tone] || SEVERITY_STYLES.neutral,
         className
       )}
@@ -314,10 +311,10 @@ export function ChecklistRow({ marker, title, description, children, className =
    Kelas bidang formulir & tabel (dipakai lintas halaman)
    ------------------------------------------------------------ */
 export const INPUT_CLASS =
-  "block w-full min-h-[48px] rounded-2xl border border-hairline bg-canvas px-4 py-2.5 text-[14px] text-ink placeholder:text-muted focus:border-accent focus:outline-none disabled:cursor-not-allowed disabled:opacity-50 dark:border-hairline-dark dark:bg-canvas-dark dark:text-ink-dark dark:placeholder:text-muted-dark";
+  "block w-full min-h-[48px] rounded-2xl border border-hairline bg-canvas px-4 py-2.5 text-[14px] text-ink placeholder:text-muted outline-2 outline-transparent -outline-offset-[3px] focus:border-accent focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-50 dark:border-hairline-dark dark:bg-canvas-dark dark:text-ink-dark dark:placeholder:text-muted-dark";
 
 export const TH_CLASS = cx(
-  "border-b px-3 py-3 text-left text-[11px] font-semibold uppercase tracking-[0.16em] tabular-nums align-bottom",
+  "border-b px-3 py-3 text-left text-[12px] font-semibold tabular-nums align-bottom",
   HAIRLINE,
   MUTED
 );
@@ -343,9 +340,12 @@ export function Field({
       {label ? (
         <label
           htmlFor={htmlFor}
-          className={cx("text-[12px] font-semibold uppercase tracking-[0.14em]", MUTED)}
+          className={cx("text-[13px] font-semibold", MUTED)}
         >
           {label}
+          {required ? (
+            <span className="ml-1 text-error-strong" aria-hidden="true">*</span>
+          ) : null}
         </label>
       ) : null}
       {children}
@@ -361,9 +361,20 @@ export function Field({
 
 /* Kelas kontrol form siap pakai (dipakai lewat <input className={INPUT_CLASS} />) */
 export const Select = React.forwardRef(({ className = "", children, ...rest }, ref) => (
-  <select ref={ref} className={cx(INPUT_CLASS, className)} {...rest}>
-    {children}
-  </select>
+  <div className="relative w-full">
+    <select ref={ref} className={cx(INPUT_CLASS, "pr-10", className)} {...rest}>
+      {children}
+    </select>
+    <span
+      className={cx(
+        "pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2",
+        MUTED
+      )}
+      aria-hidden="true"
+    >
+      <IconChevronDown size={15} />
+    </span>
+  </div>
 ));
 Select.displayName = "Select";
 
@@ -520,89 +531,7 @@ export function Reveal({
    Setelah selesai kelasnya dilepas, jadi DOM kembali berupa teks biasa
    persis seperti sebelumnya (aman untuk `truncate` / ellipsis).
    ------------------------------------------------------------ */
-export function ScrollText({
-  children,
-  variant = "display",
-  className = "",
-  as: Tag = "span",
-}) {
-  const ref = React.useRef(null);
-  const timer = React.useRef(0);
-
-  const teks = typeof children === "string" ? children : null;
-  const potongan = [];
-  let jumlahKata = 0;
-  let jumlahHuruf = 0;
-
-  if (teks !== null) {
-    let ci = 0;
-    teks.split(/(\s+)/).forEach((bagian) => {
-      if (bagian === "") return;
-      if (/^\s+$/.test(bagian)) {
-        potongan.push(bagian);
-        return;
-      }
-      const wi = jumlahKata++;
-      const isi =
-        variant === "display"
-          ? Array.from(bagian).map((huruf, k) => (
-              <span className="sft-char" key={k} style={{ "--ci": ci++ }}>
-                {huruf}
-              </span>
-            ))
-          : bagian;
-      jumlahHuruf = ci;
-      potongan.push(
-        <span className="sft-word" key={`w${wi}`} style={{ "--wi": wi }}>
-          {isi}
-        </span>
-      );
-    });
-  }
-
-  const ms = Math.round(
-    Math.max(
-      560 + Math.max(0, jumlahHuruf - 1) * 16,
-      520 + Math.max(0, jumlahKata - 1) * 55
-    ) + 80
-  );
-
-  React.useEffect(() => {
-    const el = ref.current;
-    if (!el || typeof IntersectionObserver === "undefined") return undefined;
-    const lama = Number(el.dataset.sftMs || 0);
-    const observer = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((entry) => {
-          if (!entry.isIntersecting) return;
-          observer.disconnect();
-          el.classList.add("is-run");
-          void el.offsetHeight; // paksa gaya "awal" terhitung dulu
-          el.classList.add("is-in");
-          timer.current = window.setTimeout(() => {
-            el.classList.remove("is-run");
-            el.classList.remove("is-in");
-          }, lama);
-        });
-      },
-      { rootMargin: "0px 0px -8% 0px", threshold: 0.05 }
-    );
-    observer.observe(el);
-    return () => {
-      observer.disconnect();
-      if (timer.current) window.clearTimeout(timer.current);
-    };
-  }, []);
-
-  if (teks === null) return children ?? null;
-
-  return (
-    <Tag
-      ref={ref}
-      data-sft-ms={ms}
-      className={cx("sft", variant === "display" ? "sft-display" : "sft-label", className)}
-    >
-      {potongan}
-    </Tag>
-  );
+export function ScrollText({ children, className = "", as: Tag = "span" }) {
+  if (children === null || children === undefined) return null;
+  return <Tag className={className}>{children}</Tag>;
 }

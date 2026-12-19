@@ -29,7 +29,7 @@ export default function PageHeader({
     >
       {badge
         ? typeof badge === "string"
-          ? <Eyebrow className="enter-rise" style={{ "--i": 0 }}>{badge}</Eyebrow>
+          ? <Eyebrow>{badge}</Eyebrow>
           : badge
         : null}
       {title ? (
@@ -45,8 +45,7 @@ export default function PageHeader({
       ) : null}
       {description ? (
         <p
-          className={cx("enter-rise mt-5 max-w-2xl text-[15px] leading-relaxed md:text-[16px]", MUTED)}
-          style={{ "--i": 2 }}
+          className={cx("mt-5 max-w-2xl text-[15px] leading-relaxed md:text-[16px]", MUTED)}
         >
           {description}
         </p>

@@ -11,6 +11,7 @@
 import { useEffect, useState, useMemo } from "react";
 import { assessmentsApi, diagnosticsApi, recommendationsApi } from "../services/api";
 import { useRouter } from "../context/RouterContext";
+import { useDialog } from "../context/DialogContext";
 import {
   PageContainer,
   PageHeader,
@@ -52,6 +53,7 @@ export default function AssessmentPage({
   isReassessment = false,
 }) {
   const { navigate } = useRouter();
+  const { confirm } = useDialog();
 
   const [assessment, setAssessment] = useState(null);
   const [questions, setQuestions] = useState([]);
@@ -60,7 +62,6 @@ export default function AssessmentPage({
   // Flow State: pre-start (false) vs answering (true) vs reviewing (true)
   const [isStarted, setIsStarted] = useState(false);
   const [isReviewing, setIsReviewing] = useState(false);
-  const [showConfirmModal, setShowConfirmModal] = useState(false);
 
   // Question navigation and answer states
   const [currentIndex, setCurrentIndex] = useState(0);
@@ -323,7 +324,6 @@ export default function AssessmentPage({
 
     setIsSubmitting(true);
     setSubmitError(null);
-    setShowConfirmModal(false);
 
     try {
       const formattedAnswers = questions
@@ -631,10 +631,10 @@ export default function AssessmentPage({
 
         {/* Questions Grid Overview */}
         <div className={cx("mt-12 flex items-center justify-between gap-3 border-t pt-6", HAIRLINE)}>
-          <h3 className={cx("text-[13px] font-extrabold uppercase tracking-[0.14em]", INK)}>
+          <h3 className={cx("text-[15px] font-bold", INK)}>
             Daftar Soal &amp; Jawaban Anda:
           </h3>
-          <MicroMeta>{questions.length} SOAL</MicroMeta>
+          <MicroMeta>{questions.length} soal</MicroMeta>
         </div>
 
         <Grid cols={3}>
@@ -656,12 +656,18 @@ export default function AssessmentPage({
                 key={q.id}
                 className="flex cursor-pointer flex-col gap-3 hover:bg-cell dark:hover:bg-cell-dark"
                 onClick={() => handleJumpToQuestion(idx)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" || e.key === " ") {
+                    e.preventDefault();
+                    handleJumpToQuestion(idx);
+                  }
+                }}
                 role="button"
                 tabIndex={0}
                 title="Klik untuk membuka soal ini"
               >
                 <div className="flex items-start justify-between gap-3">
-                  <span className="tabular-nums text-[12px] font-bold uppercase tracking-widest text-accent">
+                  <span className="tabular-nums text-[13px] font-bold text-accent">
                     Soal #{idx + 1}
                   </span>
                   <StatusBadge
@@ -697,7 +703,19 @@ export default function AssessmentPage({
 
           <PrimaryButton
             size="lg"
-            onClick={() => setShowConfirmModal(true)}
+            onClick={async () => {
+              const warningText =
+                unansweredTotal > 0
+                  ? ` Masih ada ${unansweredTotal} soal belum dijawab (jawaban kosong bernilai 0).`
+                  : "";
+              const ok = await confirm({
+                title: "Konfirmasi Pengumpulan Jawaban",
+                description: `Apakah Anda yakin ingin mengumpulkan asesmen ini sekarang? Setelah dikumpulkan, hasil akan langsung dihitung dan jawaban tidak dapat diubah kembali.${warningText}`,
+                confirmLabel: "Ya, Kumpulkan Sekarang",
+                cancelLabel: "Periksa Kembali",
+              });
+              if (ok) handleConfirmSubmit();
+            }}
             disabled={isSubmitting}
             loading={isSubmitting}
             iconRight={<IconCheck size={16} />}
@@ -705,50 +723,6 @@ export default function AssessmentPage({
             Kumpulkan Jawaban
           </PrimaryButton>
         </GlassPanel>
-
-        {/* Confirmation Modal */}
-        {showConfirmModal && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/60 p-4" onClick={() => setShowConfirmModal(false)}>
-            <div className={cx("w-full max-w-lg overflow-hidden rounded-3xl border bg-canvas dark:bg-canvas-dark", HAIRLINE)} onClick={(e) => e.stopPropagation()}>
-              <h3 className={cx("border-b px-4 py-3 text-[13px] font-extrabold uppercase tracking-[0.14em] md:px-6", HAIRLINE, INK)}>
-                Konfirmasi Pengumpulan Jawaban
-              </h3>
-              <div className="flex flex-col gap-4 p-4 md:px-6">
-                <p className={cx("text-[13px] leading-relaxed", MUTED)}>
-                  Apakah Anda yakin ingin mengumpulkan asesmen ini sekarang? Setelah dikumpulkan, hasil akan langsung dihitung dan jawaban tidak dapat diubah kembali.
-                </p>
-
-                {unansweredTotal > 0 && (
-                  <Alert tone="info" className="border">
-                    <span className="flex items-start gap-2">
-                      <IconAlertTriangle size={16} className="mt-0.5 shrink-0 text-accent" />
-                      <span>
-                        Masih ada <strong>{unansweredTotal} soal belum dijawab</strong>. Jawaban yang kosong akan dihitung bernilai 0.
-                      </span>
-                    </span>
-                  </Alert>
-                )}
-
-                <div className="flex flex-col gap-3 sm:flex-row sm:justify-end">
-                  <OutlineButton
-                    onClick={() => setShowConfirmModal(false)}
-                    disabled={isSubmitting}
-                  >
-                    Periksa Kembali
-                  </OutlineButton>
-                  <PrimaryButton
-                    onClick={handleConfirmSubmit}
-                    disabled={isSubmitting}
-                    loading={isSubmitting}
-                    iconRight={<IconCheck size={16} />}
-                  >
-                    Ya, Kumpulkan Sekarang
-                  </PrimaryButton>
-                </div>
-              </div>
-            </div>
-          </div>
-        )}
       </PageContainer>
     );
   }
@@ -795,7 +769,7 @@ export default function AssessmentPage({
               <pre
                 key={idx}
                 className={cx(
-                  "overflow-x-auto rounded-2xl border p-3 font-mono text-[12px] leading-relaxed bg-cell text-ink dark:bg-cell-dark dark:text-ink-dark",
+                  "overflow-x-auto rounded-2xl border p-4 font-mono text-[13px] leading-6 bg-cell text-ink dark:bg-cell-dark dark:text-ink-dark",
                   HAIRLINE
                 )}
               >
@@ -933,7 +907,7 @@ export default function AssessmentPage({
               {/* Pool of Available Items */}
               <div className="flex flex-col gap-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <h4 className={cx("text-[13px] font-extrabold uppercase tracking-[0.14em]", INK)}>
+                  <h4 className={cx("text-[14px] font-bold", INK)}>
                     Item yang Tersedia:
                   </h4>
                   <StatusBadge variant="neutral" label={`${availableItems.length} belum terpasang`} />
@@ -973,7 +947,7 @@ export default function AssessmentPage({
 
               {/* Target Drop Zones */}
               <div className="flex flex-col gap-3">
-                <h4 className={cx("text-[13px] font-extrabold uppercase tracking-[0.14em]", INK)}>
+                <h4 className={cx("text-[14px] font-bold", INK)}>
                   Kotak Target Pasangan:
                 </h4>
                 {currentTargets.map((tg) => {
@@ -1011,7 +985,7 @@ export default function AssessmentPage({
                       <strong className={cx("text-[13px] font-bold", INK)}>{tg.label}</strong>
                       {assignedItem ? (
                         <div className="flex items-center gap-2">
-                          <span className="inline-flex items-center gap-1.5 rounded-full border border-brand px-3 py-1 tabular-nums text-[10px] font-bold uppercase tracking-widest text-accent md:text-[11px]">
+                          <span className="inline-flex items-center gap-1.5 rounded-full border border-brand px-3 py-1 tabular-nums text-[12px] font-semibold text-accent">
                             {assignedItem.label}
                           </span>
                           <button
@@ -1087,7 +1061,7 @@ export default function AssessmentPage({
         {/* Sidebar Question Palette */}
         <GlassPanel variant="subtle" className="flex flex-col gap-4 p-5 md:p-6">
           <div className="flex flex-col gap-1">
-            <h3 className={cx("text-[13px] font-extrabold uppercase tracking-[0.14em]", INK)}>
+            <h3 className={cx("text-[14px] font-bold", INK)}>
               Navigasi Soal
             </h3>
             <p className={cx("text-[12px] leading-relaxed", MUTED)}>

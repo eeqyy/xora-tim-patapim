@@ -19,6 +19,7 @@ import { MicroMeta, HAIRLINE, cx } from "./ui";
 
 const ADMIN_MENU = [
   { to: "/admin", label: "Panel Admin", match: (p) => p === "/admin" || p === "/admin/" },
+  { to: "/dashboard", label: "Analitik Siswa", match: (p) => p === "/dashboard" },
   { to: "/admin/assessments", label: "Kelola Asesmen", match: (p) => p.startsWith("/admin/assessments") },
   { to: "/admin/users", label: "Pengguna", match: (p) => p.startsWith("/admin/users") },
   { to: "/admin/ai", label: "AI & Model", match: (p) => p.startsWith("/admin/ai") },
@@ -115,14 +116,32 @@ export default function Navbar() {
     return () => document.removeEventListener("keydown", handleKeyDown);
   }, [menuOpen]);
 
-  // Saat drawer terbuka: kunci scroll, fokus tautan pertama, kembalikan fokus.
+  // Saat drawer terbuka: kunci scroll, trap fokus Tab/Shift+Tab, kembalikan fokus.
   useEffect(() => {
     if (!menuOpen) return undefined;
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
-    const first = drawerRef.current?.querySelector("a, button");
-    if (first) first.focus();
+    const drawer = drawerRef.current;
+    const focusables = drawer
+      ? Array.from(drawer.querySelectorAll('a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])'))
+      : [];
+    if (focusables[0]) focusables[0].focus();
+
+    const handleTrap = (e) => {
+      if (e.key !== "Tab" || focusables.length === 0) return;
+      const first = focusables[0];
+      const last = focusables[focusables.length - 1];
+      if (e.shiftKey && document.activeElement === first) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault();
+        first.focus();
+      }
+    };
+    document.addEventListener("keydown", handleTrap);
     return () => {
+      document.removeEventListener("keydown", handleTrap);
       document.body.style.overflow = previousOverflow;
       if (hamburgerRef.current) hamburgerRef.current.focus();
     };
@@ -376,6 +395,8 @@ export default function Navbar() {
           <nav
             id="nav-links"
             ref={drawerRef}
+            aria-hidden={!menuOpen}
+            inert={!menuOpen ? "" : undefined}
             className={cx(
               "fixed inset-y-0 right-0 z-[60] flex w-[min(340px,86%)] flex-col border-l",
               "border-hairline bg-canvas transition-transform duration-200 md:hidden",
@@ -398,12 +419,12 @@ export default function Navbar() {
               aria-hidden="true"
               className="logo-mark hidden h-6 w-6 shrink-0 object-contain dark:block"
             />
-            <MicroMeta>MENU · XOLEARN</MicroMeta>
+            <MicroMeta>Menu Xolearn</MicroMeta>
           </div>
           <button
             type="button"
             onClick={closeMenu}
-            className="-mr-2 inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full px-3 text-[12px] font-semibold uppercase tracking-[0.14em] text-accent"
+            className="-mr-2 inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full px-3 text-[13px] font-semibold text-accent hover:bg-cell dark:hover:bg-cell-dark"
           >
             Tutup
           </button>
@@ -538,17 +559,17 @@ function ContextPicker() {
   } = useDashboardFilter();
 
   const selectClass =
-    "min-h-[44px] min-w-0 flex-1 truncate bg-transparent text-sm font-semibold text-ink focus:outline-none dark:text-ink-dark";
+    "min-h-[44px] min-w-0 flex-1 truncate bg-transparent pr-6 text-sm font-semibold text-ink focus:outline-none dark:text-ink-dark";
   const labelClass = cx(
-    "flex min-h-[48px] min-w-0 flex-1 items-center gap-3 rounded-full border px-4",
-    "border-hairline dark:border-hairline-dark"
+    "relative flex min-h-[48px] min-w-0 flex-1 items-center gap-3 rounded-full border px-4",
+    "border-hairline focus-within:border-accent focus-within:outline-2 focus-within:outline-accent focus-within:outline-offset-2 dark:border-hairline-dark"
   );
 
   return (
     <div className={cx("border-t", HAIRLINE)}>
       <div className="mx-auto flex max-w-[1200px] flex-col gap-3 px-5 py-3 md:flex-row md:px-8 xl:max-w-[1340px] xl:px-10 2xl:max-w-[1480px]">
         <label className={labelClass}>
-          <MicroMeta className="whitespace-nowrap">KELAS</MicroMeta>
+          <MicroMeta className="whitespace-nowrap">Kelas</MicroMeta>
           <select
             value={selectedSubject}
             onChange={(e) => setSelectedSubject(e.target.value)}
@@ -561,27 +582,41 @@ function ContextPicker() {
               </option>
             ))}
           </select>
+          <span
+            className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-muted dark:text-muted-dark"
+            aria-hidden="true"
+          >
+            <IconChevronDown size={14} />
+          </span>
         </label>
 
         <label className={labelClass}>
-          <MicroMeta className="whitespace-nowrap">SISWA</MicroMeta>
+          <MicroMeta className="whitespace-nowrap">Siswa</MicroMeta>
           {isAdmin ? (
-            <select
-              value={selectedLearnerId}
-              onChange={(e) => setSelectedLearnerId(e.target.value)}
-              disabled={learners.length === 0}
-              className={cx(selectClass, learners.length === 0 && "opacity-60")}
-            >
-              {learners.length === 0 ? (
-                <option value="">Tidak ada siswa</option>
-              ) : (
-                learners.map((l) => (
-                  <option key={l.id} value={l.id}>
-                    {l.name}
-                  </option>
-                ))
-              )}
-            </select>
+            <>
+              <select
+                value={selectedLearnerId}
+                onChange={(e) => setSelectedLearnerId(e.target.value)}
+                disabled={learners.length === 0}
+                className={cx(selectClass, learners.length === 0 && "opacity-60")}
+              >
+                {learners.length === 0 ? (
+                  <option value="">Tidak ada siswa</option>
+                ) : (
+                  learners.map((l) => (
+                    <option key={l.id} value={l.id}>
+                      {l.name}
+                    </option>
+                  ))
+                )}
+              </select>
+              <span
+                className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-muted dark:text-muted-dark"
+                aria-hidden="true"
+              >
+                <IconChevronDown size={14} />
+              </span>
+            </>
           ) : (
             <span className="flex-1 truncate text-sm font-semibold text-ink dark:text-ink-dark">
               {user?.name || "Diri sendiri"}

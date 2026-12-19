@@ -64,9 +64,9 @@ const ACTION_BOX = cx(
 // menyala biru saat kursor berada di blok materinya. Kelas `rule-lit`
 // dipakai untuk penyalaan lewat gulir di HP (lihat CenterActive + index.css).
 const LEVEL_RULE = cx(
-  "border-t rule-lit transition-[border-color,box-shadow] duration-200 ease-out motion-reduce:transition-none",
+  "border-t rule-lit transition-colors duration-200 ease-out motion-reduce:transition-none",
   RULE,
-  "group-hover/level:border-brand group-hover/level:shadow-[0_0_16px_var(--color-brand)]"
+  "group-hover/level:border-brand"
 );
 
 // Di HP / perangkat tanpa hover, garis menyala mengikuti gulir: materi yang
@@ -552,10 +552,10 @@ export default function LearningPathPage() {
               {statusFilter !== "ALL" && (
                 <button
                   type="button"
-                  className="min-h-[44px] tabular-nums text-[11px] font-bold uppercase tracking-widest text-accent hover:underline"
+                  className="min-h-[44px] whitespace-nowrap text-[13px] font-semibold text-accent hover:underline"
                   onClick={() => setStatusFilter("ALL")}
                 >
-                  Reset Filter (Tampilkan Semua)
+                  Reset filter
                 </button>
               )}
             </div>
@@ -678,7 +678,7 @@ export default function LearningPathPage() {
                 <h4 className={cx("text-sm font-bold", INK)}>Relasi Prasyarat:</h4>
                 {!selectedConcept.prerequisites || selectedConcept.prerequisites.length === 0 ? (
                   <p className={cx("text-[13px] leading-relaxed", MUTED)}>
-                    Materi pondasi dasar — tidak membutuhkan materi prasyarat sebelumnya.
+                    Materi pondasi dasar, tidak membutuhkan materi prasyarat sebelumnya.
                   </p>
                 ) : (
                   <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -692,6 +692,12 @@ export default function LearningPathPage() {
                             : "border-hairline hover:bg-cell dark:border-hairline-dark dark:hover:bg-cell-dark"
                         )}
                         onClick={() => handlePrerequisiteClick(p.id)}
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter" || e.key === " ") {
+                            e.preventDefault();
+                            handlePrerequisiteClick(p.id);
+                          }
+                        }}
                         role="button"
                         tabIndex={0}
                         title="Klik untuk melihat materi prasyarat ini"
@@ -798,7 +804,7 @@ export default function LearningPathPage() {
                       </p>
                     ) : (
                       <>
-                        <h4 className={cx("mt-6 tabular-nums text-[10px] font-bold uppercase tracking-widest md:text-[11px]", MUTED)}>
+                        <h4 className={cx("mt-6 text-[13px] font-semibold", MUTED)}>
                           Daftar Topik &amp; Konsep Materi
                         </h4>
                         <Grid cols={2} className="mt-6">
@@ -882,14 +888,14 @@ export default function LearningPathPage() {
                                             </span>
 
                                             <span className="flex flex-wrap items-center gap-2">
-                                              <span className={cx("tabular-nums text-[10px] uppercase tracking-widest", MUTED)}>
+                                              <span className={cx("tabular-nums text-[12px]", MUTED)}>
                                                 {concept.mastery_score !== null
                                                   ? `${concept.mastery_score}%`
                                                   : "Belum dinilai"}
                                               </span>
                                               {concept.prerequisites && concept.prerequisites.length > 0 && (
                                                 <span
-                                                  className={cx("rounded-full border px-2 py-0.5 tabular-nums text-[10px] uppercase tracking-widest", HAIRLINE, MUTED)}
+                                                  className={cx("rounded-full border px-2.5 py-0.5 tabular-nums text-[12px]", HAIRLINE, MUTED)}
                                                   title={`${concept.prerequisites.length} prasyarat`}
                                                 >
                                                   Prasyarat: {concept.prerequisites.length}

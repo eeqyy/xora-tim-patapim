@@ -17,7 +17,7 @@ const HEIGHT = {
 const FILL_CLASS = {
   primary: "bg-brand",
   success: "bg-positive",
-  warning: "bg-warning",
+  warning: "bg-warning-strong",
   error: "bg-error",
   neutral: "bg-ink dark:bg-ink-dark",
 };
@@ -62,8 +62,11 @@ export default function ProgressBar({
         aria-valuemax={100}
       >
         <div
-          className={cx("h-full rounded-full transition-[width] duration-500", fillClass)}
-          style={{ width: `${percent}%` }}
+          className={cx(
+            "h-full w-full origin-left rounded-full transition-transform duration-500 motion-reduce:transition-none",
+            fillClass
+          )}
+          style={{ transform: `scaleX(${percent / 100})` }}
         />
       </div>
     </div>

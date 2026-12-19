@@ -30,6 +30,7 @@ const baseSvg = (IconComponent, motion = "") => {
         strokeWidth="1.3"
         strokeLinecap="round"
         strokeLinejoin="round"
+        aria-hidden="true"
         className={`icon-svg ${motion} ${className}`.trim()}
         style={{ display: "inline-block", verticalAlign: "middle", flexShrink: 0, ...style }}
         {...props}

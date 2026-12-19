@@ -70,7 +70,7 @@ const ACTION_LABELS = {
 };
 
 const VALUE_CLASS = cx("text-sm font-bold", INK);
-const DT_CLASS = cx("text-[11px] font-semibold uppercase tracking-[0.14em]", MUTED);
+const DT_CLASS = cx("text-[12px] font-semibold", MUTED);
 const DD_CLASS = cx("text-[13px] font-semibold", INK);
 
 export default function AdminSystemPage() {

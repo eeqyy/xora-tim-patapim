@@ -82,7 +82,7 @@ export default function AssessmentMetaFields({
           onChange={(e) => handleSubject(e.target.value)}
           aria-invalid={errors.subjectId ? "true" : undefined}
         >
-          <option value="">— Pilih subjek —</option>
+          <option value="">Pilih subjek</option>
           {subjects.map((s) => (
             <option key={s.id} value={s.id}>
               {s.name}
@@ -103,7 +103,7 @@ export default function AssessmentMetaFields({
           onChange={(e) => handleLevel(e.target.value)}
           aria-invalid={errors.levelId ? "true" : undefined}
         >
-          <option value="">— Pilih level —</option>
+          <option value="">Pilih level</option>
           {subjectLevels.map((l) => (
             <option key={l.id} value={l.id}>
               {l.name}
@@ -125,7 +125,7 @@ export default function AssessmentMetaFields({
           onChange={(e) => onChange({ topicId: e.target.value })}
           aria-invalid={errors.topicId ? "true" : undefined}
         >
-          <option value="">— Pilih topik —</option>
+          <option value="">Pilih topik</option>
           {levelTopics.map((t) => (
             <option key={t.id} value={t.id}>
               {t.name}

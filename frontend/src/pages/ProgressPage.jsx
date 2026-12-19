@@ -153,7 +153,7 @@ export default function ProgressPage() {
   }
 
   const tabBase =
-    "inline-flex min-h-[44px] items-center rounded-full px-4 py-2.5 text-[13px] font-semibold transition-colors";
+    "inline-flex min-h-[44px] items-center whitespace-nowrap rounded-full px-4 py-2.5 text-[13px] font-semibold transition-colors";
   const tabActive = "bg-brand-soft text-accent";
   const tabInactive =
     "text-muted hover:bg-cell hover:text-ink dark:text-muted-dark dark:hover:bg-cell-dark dark:hover:text-ink-dark";
@@ -206,34 +206,42 @@ export default function ProgressPage() {
       ) : null}
 
       {/* Tab Navigation */}
-      <div className="mt-8 flex flex-wrap gap-2">
+      <div className="mt-8 flex flex-wrap gap-2" role="tablist" aria-label="Bagian progres belajar">
         <button
           type="button"
+          role="tab"
+          aria-selected={activeTab === "overview"}
           className={cx(tabBase, activeTab === "overview" ? tabActive : tabInactive)}
           onClick={() => setActiveTab("overview")}
         >
-          Ringkasan Progres ({overview.total_concepts || 0} Konsep)
+          Ringkasan ({overview.total_concepts || 0})
         </button>
         <button
           type="button"
+          role="tab"
+          aria-selected={activeTab === "growth"}
           className={cx(tabBase, activeTab === "growth" ? tabActive : tabInactive)}
           onClick={() => setActiveTab("growth")}
         >
-          Pertumbuhan Skor ({growth.comparable_assessments?.length || 0})
+          Pertumbuhan ({growth.comparable_assessments?.length || 0})
         </button>
         <button
           type="button"
+          role="tab"
+          aria-selected={activeTab === "timeline"}
           className={cx(tabBase, activeTab === "timeline" ? tabActive : tabInactive)}
           onClick={() => setActiveTab("timeline")}
         >
-          Linimasa Aktivitas ({historyData?.history?.total_events || 0})
+          Linimasa ({historyData?.history?.total_events || 0})
         </button>
         <button
           type="button"
+          role="tab"
+          aria-selected={activeTab === "insights"}
           className={cx(tabBase, activeTab === "insights" ? tabActive : tabInactive)}
           onClick={() => setActiveTab("insights")}
         >
-          Langkah Rekomendasi
+          Rekomendasi
         </button>
       </div>
 
@@ -318,7 +326,7 @@ export default function ProgressPage() {
                     RULE
                   )}
                 >
-                  <span className={cx("text-[11px] font-bold uppercase tracking-[0.16em]", INK)}>
+                  <span className={cx("text-[13px] font-bold", INK)}>
                     {group.label}
                   </span>
                   <MicroMeta>

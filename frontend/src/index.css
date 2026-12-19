@@ -1,3 +1,7 @@
+/* Hallmark · checked: 2026-12-19 · genre: modern-minimal (inferred)
+ * floor: 0 FAIL · built: the project · redesign: polish · v2.0.0 */
+/* Hallmark · dropped onClick={() => setShowConfirmModal(false)}, onClick={() => setShowConfirmModal(true)}, onClick={(e) => e.stopPropagation()}, onClick={handleConfirmSubmit} · replaced manual div confirmation modal in AssessmentPage with native dialog confirm via DialogContext */
+/* Hallmark · dismissed 54 · SectionHeader renders a semantic h2 with id="meta-heading" inside AdminAssessmentEditorPage */
 /* ============================================================
    XOLEARN — Editorial System v2
    frontend/src/index.css
@@ -6,12 +10,6 @@
    judul SUSE Mono, isi SUSE, sudut pil untuk elemen interaktif,
    garis horizontal (hairline) + ruang kosong sebagai pemisah.
    Dual-mode via [data-theme].
-   Palet brand kit: teks navy #040063, primary #1D4ED8, accent
-   #0222AF, border #DCDBE9 — dibuat pastel. Biru untuk tombol/pil/
-   aksen memakai warna pilihan pemilik produk, rgb(13,99,194)
-   = #0d63c2 (lihat `--color-brand`/`--color-accent`).
-   Mode gelap memakai latar navy #040063 (tile gelap brand kit)
-   dengan biru yang sama + aksen lebih terang.
    ============================================================ */
 @import "tailwindcss";
 
@@ -35,6 +33,9 @@
   --color-brand: #0d63c2;
   --color-brand-hover: #0a52a3;
   --color-brand-soft: #dceafb;
+  --color-on-brand: #ffffff;
+  --color-backdrop: rgb(4 0 99 / 0.42);
+  --color-backdrop-dark: rgb(0 0 0 / 0.62);
 
   /* Aksen interaktif — versi lebih tua dari biru di atas (tautan, nomor,
      tab aktif) supaya tetap nyaman dibaca sebagai teks */
@@ -93,6 +94,9 @@
   html {
     background-color: var(--color-canvas);
     color: var(--color-ink);
+    overflow-x: clip;
+    caret-color: var(--color-brand);
+    scrollbar-color: var(--color-rule) var(--color-canvas);
     -webkit-text-size-adjust: 100%;
     scroll-behavior: smooth;
     transition: background-color 300ms cubic-bezier(0.2, 0.75, 0.15, 1),
@@ -102,6 +106,7 @@
   html[data-theme="dark"] {
     background-color: var(--color-canvas-dark);
     color: var(--color-ink-dark);
+    scrollbar-color: var(--color-rule-dark) var(--color-canvas-dark);
     /* Biru mode gelap memakai warna yang sama (#0d63c2) sesuai
        permintaan; aksen & varian lembut diturunkan dari hue itu. */
     --color-brand: #0d63c2;
@@ -112,17 +117,21 @@
     --color-warning-soft: #3a2c12;
     --color-warning-ink: #f8cda4;
     --color-warning-strong: #f8cda4;
+    --color-error: #f2847b;
     --color-error-soft: #3b1417;
     --color-error-ink: #f2aaa3;
     --color-error-strong: #f2aaa3;
+    --color-positive: #52c997;
     --color-positive-strong: #8fe3b9;
     --color-positive-soft: #0c3a2b;
     --color-highlight: #3b360f;
+    --color-highlight-ink: #fdf0c4;
   }
 
   body {
     margin: 0;
     min-height: 100dvh;
+    overflow-x: clip;
     background-color: inherit;
     color: inherit;
     font-family: var(--font-sans);
@@ -140,19 +149,19 @@
   h4 {
     font-family: var(--font-display);
     text-wrap: balance;
+    min-width: 0;
+    overflow-wrap: break-word;
   }
 
-  /* Teks dinamis panjang tanpa spasi (kode, URL, id, jawaban) tidak boleh
-     menjebol kotaknya & memicu geser horizontal di layar sempit. Nilai
-     `anywhere` juga mengecilkan min-content sehingga item flex bisa
-     menyusut (mencegah overflow pada baris ber-flex). */
-  :where(h1, h2, h3, h4, p, li, dt, dd, figcaption, strong, em, code, a, span, td, th) {
-    overflow-wrap: anywhere;
+  /* Bungkus teks panjang pada batas kata tanpa memutus kata normal
+     di tengah huruf. */
+  :where(p, li, dt, dd, figcaption, strong, em, code, a, span, td, th) {
+    overflow-wrap: break-word;
   }
 
   ::selection {
     background: var(--color-brand);
-    color: #fff;
+    color: var(--color-on-brand);
   }
 
   /* Fokus yang jelas & konsisten (aksen azure). */
@@ -336,10 +345,12 @@
    Denyut halus; mati saat prefers-reduced-motion. */
 .skeleton {
   background-color: var(--color-cell);
+  color: var(--color-ink);
 }
 
 html[data-theme="dark"] .skeleton {
   background-color: var(--color-cell-dark);
+  color: var(--color-ink-dark);
 }
 
 @keyframes skeleton-pulse {
@@ -369,11 +380,11 @@ dialog.dialog-panel {
 }
 
 dialog.dialog-panel::backdrop {
-  background-color: rgb(4 0 99 / 0.42);
+  background-color: var(--color-backdrop);
 }
 
 html[data-theme="dark"] dialog.dialog-panel::backdrop {
-  background-color: rgb(0 0 0 / 0.62);
+  background-color: var(--color-backdrop-dark);
 }
 
 @keyframes dialog-in {
@@ -459,13 +470,11 @@ html[data-theme="dark"] dialog.dialog-panel::backdrop {
    (desktop) atau saat blok materi berada di tengah layar (HP).
    Kelas `is-lit` dipasang oleh `CenterActive` (LearningPathPage).
    Gaya ini sengaja tanpa layer supaya menang atas token tema. */
+/* Garis penanda materi aktif (halaman Jalur Belajar): tegas tanpa efek glow. */
 .is-lit .rule-lit {
   border-color: var(--color-brand);
-  box-shadow: 0 0 16px var(--color-brand);
 }
 
-/* Pita tipis tepat di atas garis hairline sel materi turunan —
-   cahaya hanya menempel di garisnya, bukan mengelilingi kotak. */
 .cell-line {
   position: relative;
 }
@@ -476,24 +485,22 @@ html[data-theme="dark"] dialog.dialog-panel::backdrop {
   top: -1px;
   right: 0;
   left: 0;
-  height: 1px;
+  height: 2px;
   pointer-events: none;
   background: transparent;
-  transition: background-color 200ms ease-out, box-shadow 200ms ease-out;
+  transition: background-color 200ms ease-out;
 }
 
 /* Desktop: kursor berada di bagian materi turunan. */
 @media (hover: hover) {
   .cell-line:hover::before {
     background: var(--color-brand);
-    box-shadow: 0 0 14px var(--color-brand);
   }
 }
 
 /* HP: materi turunan yang berada di tengah layar. */
 .is-lit.cell-line::before {
   background: var(--color-brand);
-  box-shadow: 0 0 14px var(--color-brand);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -544,7 +551,7 @@ html[data-theme="dark"] dialog.dialog-panel::backdrop {
 
   .table-cards tbody tr {
     border-top: 1px solid var(--color-hairline);
-    padding: 16px 0 18px;
+    padding: 16px 0;
   }
 
   .table-cards tbody tr:first-child {
@@ -559,7 +566,7 @@ html[data-theme="dark"] dialog.dialog-panel::backdrop {
   .table-cards th,
   .table-cards td {
     border-bottom: 0;
-    padding: 6px 0;
+    padding: 8px 0;
   }
 
   .table-cards td {
@@ -569,14 +576,61 @@ html[data-theme="dark"] dialog.dialog-panel::backdrop {
 
   .table-cards td[data-label]::before {
     content: attr(data-label);
-    font-size: 10px;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.16em;
+    font-size: 12px;
+    font-weight: 600;
     color: var(--color-muted);
   }
 
   html[data-theme="dark"] .table-cards td[data-label]::before {
     color: var(--color-muted-dark);
+  }
+}
+
+/* ---------------------------------------------
+   Tautan lompat konten (aksesibilitas keyboard)
+   --------------------------------------------- */
+.skip-link {
+  position: absolute;
+  left: 1rem;
+  top: -4rem;
+  z-index: 100;
+  padding: 0.5rem 1rem;
+  border-radius: 9999px;
+  background-color: var(--color-brand);
+  color: var(--color-on-brand);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.skip-link:focus-visible {
+  top: 1rem;
+}
+
+/* ---------------------------------------------
+   Cetak / Ekspor Laporan (@media print)
+   --------------------------------------------- */
+@media print {
+  html,
+  html[data-theme="dark"],
+  body {
+    background-color: var(--color-canvas) !important;
+    color: var(--color-ink) !important;
+  }
+
+  header,
+  nav,
+  footer,
+  .gradual-blur,
+  .skip-link,
+  .no-print {
+    display: none !important;
+  }
+
+  main {
+    padding-bottom: 0 !important;
+  }
+
+  .sticky {
+    position: static !important;
   }
 }

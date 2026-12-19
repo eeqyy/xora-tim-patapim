@@ -143,7 +143,7 @@ function PointList({ items, icon, tone }) {
 /* Satu foto langkah. Sumbernya dipilih sesuai tema (`useTheme`), jadi
    hanya satu berkas yang diunduh. Pergantian tema terjadi saat layar
    sudah tertutup overlay pixel, sehingga tukar foto ini tidak terlihat. */
-function StepPhoto({ step, isDark }) {
+function StepPhoto({ step, isDark, eager = false }) {
   const photo = isDark ? step.dark : step.light;
   return (
     <img
@@ -151,7 +151,8 @@ function StepPhoto({ step, isDark }) {
       width={photo.w}
       height={photo.h}
       alt={step.alt}
-      loading="lazy"
+      loading={eager ? "eager" : "lazy"}
+      fetchPriority={eager ? "high" : undefined}
       decoding="async"
       className="block h-auto w-full"
     />
@@ -292,7 +293,7 @@ export default function HomePage() {
                 {/* Foto langkah — rasio asli dipertahankan (tanpa crop) */}
                 <AnimatedContent distance={40} delay={150} className="mt-6">
                   <div className="overflow-hidden rounded-3xl bg-cell dark:bg-cell-dark">
-                    <StepPhoto step={step} isDark={isDark} />
+                    <StepPhoto step={step} isDark={isDark} eager={step.marker === "1"} />
                   </div>
                 </AnimatedContent>
               </GridCell>

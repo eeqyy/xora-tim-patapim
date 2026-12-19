@@ -307,7 +307,7 @@ export default function DashboardPage() {
                 toast.info("Menyiapkan laporan untuk dicetak…", { duration: 2600 });
                 setTimeout(() => window.print(), 60);
               }}
-              className="w-auto"
+              className="no-print w-auto"
             >
               Ekspor Laporan
             </GhostButton>

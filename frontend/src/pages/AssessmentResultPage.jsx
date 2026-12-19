@@ -506,7 +506,7 @@ export default function AssessmentResultPage({ attemptId }) {
             {result.remedial_recommendation && (
               <div className={cx("mt-4 flex flex-wrap items-center justify-between gap-4 border-t pt-4", HAIRLINE)}>
                 <div className="min-w-0">
-                  <span className="tabular-nums text-[10px] font-bold uppercase tracking-widest text-accent md:text-[11px]">
+                  <span className="text-[12px] font-semibold text-accent">
                     Rekomendasi Remedial Terarah
                   </span>
                   <strong className={cx("mt-1 block text-[14px]", INK)}>
@@ -584,9 +584,9 @@ export default function AssessmentResultPage({ attemptId }) {
                 {result.ai_analysis.strengths.map((str, idx) => (
                   <span
                     key={idx}
-                    className={cx("inline-flex items-center rounded-full border px-3 py-1.5 tabular-nums text-[10px] font-bold uppercase tracking-widest md:text-[11px]", HAIRLINE, INK)}
+                    className={cx("inline-flex items-center rounded-full border px-3 py-1.5 text-[12px] font-semibold", HAIRLINE, INK)}
                   >
-                    ✓ {str}
+                    {str}
                   </span>
                 ))}
               </div>

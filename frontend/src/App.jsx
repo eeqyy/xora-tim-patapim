@@ -9,7 +9,7 @@ import { ToastProvider } from "./context/ToastContext";
 import { DialogProvider } from "./context/DialogContext";
 import { AuthProvider } from "./context/AuthContext";
 import { DashboardFilterProvider } from "./context/DashboardFilterContext";
-import { RouterProvider, useRouter, ProtectedRoute, AdminRoute } from "./context/RouterContext";
+import { RouterProvider, useRouter, ProtectedRoute, AdminRoute, Link } from "./context/RouterContext";
 import Navbar from "./components/Navbar";
 import BottomNav from "./components/BottomNav";
 import GradualBlur from "./components/GradualBlur";
@@ -155,29 +155,61 @@ function AppContent() {
     pageContent = <NotFoundPage />;
   }
 
+  const isSessionRoute =
+    currentPath.startsWith("/verification/") ||
+    currentPath.startsWith("/practice/") ||
+    currentPath.startsWith("/reassess/") ||
+    (/^\/assessments\/[^/]+/.test(currentPath) && !currentPath.startsWith("/assessments/result"));
+
   return (
     <div className="flex min-h-dvh flex-col bg-canvas text-ink dark:bg-canvas-dark dark:text-ink-dark transition-colors duration-300">
+      <a href="#main-content" className="skip-link">
+        Lompat ke konten utama
+      </a>
       <Navbar />
-      {/* pb = tinggi pita GradualBlur (7.5rem) + safe-area iPhone, supaya
-          elemen terakhir tidak pernah masuk area blur / tertutup bar bawah
-          saat halaman di-scroll sampai habis (mobile maupun desktop). */}
-      <main className="flex-1 pb-[calc(7.5rem+env(safe-area-inset-bottom))] md:pb-[7.5rem]">
+      <main
+        id="main-content"
+        className={
+          isSessionRoute
+            ? "flex-1 pb-12"
+            : "flex-1 pb-[calc(7.5rem+env(safe-area-inset-bottom))] md:pb-[7.5rem]"
+        }
+      >
         {pageContent}
       </main>
+      {!isSessionRoute && (
+        <footer className="border-t border-hairline dark:border-hairline-dark">
+          <div className="mx-auto flex max-w-[1200px] flex-col gap-4 px-5 py-8 text-[13px] text-muted dark:text-muted-dark sm:flex-row sm:items-center sm:justify-between md:px-8 xl:max-w-[1340px] xl:px-10 2xl:max-w-[1480px]">
+            <div className="flex items-center gap-2.5">
+              <span className="font-bold text-ink dark:text-ink-dark">Xolearn</span>
+              <span>Platform asesmen diagnostik berbasis bukti.</span>
+            </div>
+            <div className="flex flex-wrap items-center gap-5">
+              <Link to="/" className="hover:text-ink dark:hover:text-ink-dark">
+                Beranda
+              </Link>
+              <Link to="/learning-path" className="hover:text-ink dark:hover:text-ink-dark">
+                Learning Path
+              </Link>
+              <Link to="/assessments" className="hover:text-ink dark:hover:text-ink-dark">
+                Asesmen
+              </Link>
+            </div>
+          </div>
+        </footer>
+      )}
       <BottomNav />
-      {/* Gradual Blur (ReactBits): konten melembut sebelum keluar tepi
-          bawah viewport. Di HP bagian bawah pita tertutup BottomNav,
-          jadi tingginya dilebihkan supaya rampa blur tetap terlihat
-          utuh di atas bar. z-index di bawah Navbar/BottomNav. */}
-      <GradualBlur
-        position="bottom"
-        height="7.5rem"
-        strength={2}
-        divCount={5}
-        curve="bezier"
-        exponential
-        zIndex={30}
-      />
+      {!isSessionRoute && (
+        <GradualBlur
+          position="bottom"
+          height="7.5rem"
+          strength={2}
+          divCount={5}
+          curve="bezier"
+          exponential
+          zIndex={30}
+        />
+      )}
     </div>
   );
 }
