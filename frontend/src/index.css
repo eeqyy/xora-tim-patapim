@@ -51,23 +51,23 @@
   --color-positive-strong: #11623c;
   --color-positive-soft: #dcece2;
 
-  /* Kanvas & permukaan — Warm Stone (#E6E4DF) / Paper (#EFEEEA) & Charcoal (#272625) */
+  /* Kanvas & permukaan — Warm Stone (#E6E4DF) / Paper (#EFEEEA) & Deep Matte Charcoal (#1C1C1C) */
   --color-canvas: #e6e4df;
-  --color-canvas-dark: #272625;
+  --color-canvas-dark: #1c1c1c;
   --color-cell: #efeeea;
-  --color-cell-dark: #31302e;
+  --color-cell-dark: #252524;
 
   /* Teks */
-  --color-ink: #272625;
-  --color-ink-dark: #e0ded7;
+  --color-ink: #1e1d1c;
+  --color-ink-dark: #e2e0d9;
   --color-muted: #6a6966;
-  --color-muted-dark: #a5a29b;
+  --color-muted-dark: #9f9c95;
 
   /* Hairline & Section Rules */
   --color-hairline: #c7c4be;
-  --color-hairline-dark: #41403e;
+  --color-hairline-dark: #383836;
   --color-rule: #9e9b94;
-  --color-rule-dark: #5c5a57;
+  --color-rule-dark: #545350;
 
   /* Skala tipe arsitektural */
   --text-eyebrow: 0.75rem;
@@ -159,13 +159,68 @@
 .band-dark {
   background-color: var(--color-canvas-dark);
   color: var(--color-ink-dark);
-  --color-accent: #828cff;
-  --color-accent-hover: #a6aeff;
+  --color-accent: #7a88ff;
+  --color-accent-hover: #a1acff;
 }
 
 .band-dark ::selection {
   background: var(--color-brand);
   color: var(--color-on-brand);
+}
+
+/* 4 tanda siku sudut (corner bracket ticks) ala Sums Lab Inspector */
+.corner-ticks {
+  position: relative;
+}
+
+.corner-ticks::before,
+.corner-ticks::after {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  pointer-events: none;
+  background:
+    linear-gradient(var(--color-ink), var(--color-ink)) top left / 9px 1px no-repeat,
+    linear-gradient(var(--color-ink), var(--color-ink)) top left / 1px 9px no-repeat,
+    linear-gradient(var(--color-ink), var(--color-ink)) top right / 9px 1px no-repeat,
+    linear-gradient(var(--color-ink), var(--color-ink)) top right / 1px 9px no-repeat,
+    linear-gradient(var(--color-ink), var(--color-ink)) bottom left / 9px 1px no-repeat,
+    linear-gradient(var(--color-ink), var(--color-ink)) bottom left / 1px 9px no-repeat,
+    linear-gradient(var(--color-ink), var(--color-ink)) bottom right / 9px 1px no-repeat,
+    linear-gradient(var(--color-ink), var(--color-ink)) bottom right / 1px 9px no-repeat;
+}
+
+.corner-ticks::after {
+  display: none;
+}
+
+html[data-theme="dark"] .corner-ticks::before,
+.band-dark .corner-ticks::before {
+  background:
+    linear-gradient(var(--color-ink-dark), var(--color-ink-dark)) top left / 9px 1px no-repeat,
+    linear-gradient(var(--color-ink-dark), var(--color-ink-dark)) top left / 1px 9px no-repeat,
+    linear-gradient(var(--color-ink-dark), var(--color-ink-dark)) top right / 9px 1px no-repeat,
+    linear-gradient(var(--color-ink-dark), var(--color-ink-dark)) top right / 1px 9px no-repeat,
+    linear-gradient(var(--color-ink-dark), var(--color-ink-dark)) bottom left / 9px 1px no-repeat,
+    linear-gradient(var(--color-ink-dark), var(--color-ink-dark)) bottom left / 1px 9px no-repeat,
+    linear-gradient(var(--color-ink-dark), var(--color-ink-dark)) bottom right / 9px 1px no-repeat,
+    linear-gradient(var(--color-ink-dark), var(--color-ink-dark)) bottom right / 1px 9px no-repeat;
+}
+
+/* Rotasi halus kubus isometrik di bagian narasi (berhenti saat reduced-motion) */
+@keyframes floatCube {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-6px);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .cube-float {
+    animation: floatCube 5.5s ease-in-out infinite;
+  }
 }
 
 /* Angka selalu rata kolom agar mudah dibandingkan. */

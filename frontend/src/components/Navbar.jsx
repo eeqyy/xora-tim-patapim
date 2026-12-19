@@ -28,9 +28,9 @@ const ADMIN_MENU = [
 
 const navLinkClass = (active) =>
   cx(
-    "relative flex min-h-[40px] items-center gap-1 rounded-[3px] px-3 text-[13.5px] font-semibold transition-colors",
+    "relative flex min-h-[40px] items-center gap-2 px-3 text-[13.5px] font-semibold transition-colors",
     active
-      ? "text-accent bg-cell dark:bg-cell-dark"
+      ? "text-ink dark:text-ink-dark"
       : "text-muted hover:text-ink dark:text-muted-dark dark:hover:text-ink-dark"
   );
 
@@ -172,18 +172,22 @@ export default function Navbar() {
       )}
     >
       <div className="mx-auto flex min-h-[58px] max-w-[1280px] items-center gap-3 px-5 py-1.5 md:px-8 xl:px-10">
-        {/* Logo */}
+        {/* Logo — XOLEARN | LAB style */}
         <Link
           to="/"
-          className="mr-3 flex min-h-[44px] shrink-0 items-center gap-2.5 font-display text-[17px] font-semibold tracking-[-0.03em] text-ink dark:text-ink-dark"
+          className="mr-6 flex min-h-[44px] shrink-0 items-center gap-2 font-display text-[15px] font-semibold tracking-[0.02em] text-ink dark:text-ink-dark"
         >
-          <span className="inline-block h-2.5 w-2.5 shrink-0 bg-brand" aria-hidden="true" />
-          <span>Xolearn</span>
+          <span>XOLEARN</span>
+          <span className="h-3.5 w-px bg-rule dark:bg-rule-dark" aria-hidden="true" />
+          <span className="font-mono text-[12px] font-medium text-muted dark:text-muted-dark">LAB</span>
         </Link>
 
         {/* Navigasi desktop */}
-        <nav className="hidden items-center gap-1 md:flex" aria-label="Navigasi utama">
+        <nav className="hidden items-center gap-2 md:flex" aria-label="Navigasi utama">
           <Link to="/" className={navLinkClass(currentPath === "/")}>
+            {currentPath === "/" ? (
+              <span className="h-1.5 w-1.5 rounded-full bg-brand" aria-hidden="true" />
+            ) : null}
             Beranda
           </Link>
 
@@ -191,6 +195,9 @@ export default function Navbar() {
             <>
               {!isAdmin && (
                 <Link to="/dashboard" className={navLinkClass(currentPath === "/dashboard")}>
+                  {currentPath === "/dashboard" ? (
+                    <span className="h-1.5 w-1.5 rounded-full bg-brand" aria-hidden="true" />
+                  ) : null}
                   Dashboard
                 </Link>
               )}
@@ -198,9 +205,15 @@ export default function Navbar() {
                 to="/learning-path"
                 className={navLinkClass(currentPath === "/learning-path")}
               >
+                {currentPath === "/learning-path" ? (
+                  <span className="h-1.5 w-1.5 rounded-full bg-brand" aria-hidden="true" />
+                ) : null}
                 Learning Path
               </Link>
               <Link to="/assessments" className={navLinkClass(currentPath === "/assessments")}>
+                {currentPath === "/assessments" ? (
+                  <span className="h-1.5 w-1.5 rounded-full bg-brand" aria-hidden="true" />
+                ) : null}
                 Asesmen
               </Link>
 
@@ -303,15 +316,16 @@ export default function Navbar() {
             </button>
           </div>
         ) : (
-          <div className="hidden items-center gap-2 md:flex">
+          <div className="hidden items-center gap-4 md:flex">
             <Link to="/login" className={navLinkClass(currentPath === "/login")}>
               Masuk
             </Link>
             <Link
               to="/register"
-              className="inline-flex min-h-[40px] items-center rounded-[3px] bg-brand px-4 text-[13px] font-semibold text-white transition-colors hover:bg-brand-hover"
+              className="group inline-flex min-h-[40px] items-center gap-1.5 px-2 text-[13.5px] font-semibold text-accent transition-colors hover:text-accent-hover"
             >
-              Daftar
+              <span>Mulai sekarang</span>
+              <span className="transition-transform duration-150 group-hover:translate-x-0.5" aria-hidden="true">→</span>
             </Link>
           </div>
         )}
