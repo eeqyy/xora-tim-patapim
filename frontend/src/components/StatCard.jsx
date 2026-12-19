@@ -23,17 +23,16 @@ export default function StatCard({
   return (
     <div
       className={cx(
-        "flex min-h-[104px] min-w-0 flex-col justify-between gap-3 border-t pt-5",
-        HAIRLINE,
+        "flex min-h-[104px] min-w-0 flex-col justify-between gap-2.5 rounded-[4px] border border-hairline bg-surface p-4 md:p-5 dark:border-hairline-dark dark:bg-surface-dark",
         className
       )}
       style={style}
       {...props}
     >
-      <MicroMeta>{label}</MicroMeta>
+      <MicroMeta className="font-mono text-[11.5px] tracking-[0.02em]">{label}</MicroMeta>
       <span
         className={cx(
-          "text-4xl font-semibold leading-none tracking-[-0.02em] tabular-nums md:text-5xl",
+          "font-display text-3xl font-semibold leading-none tracking-[-0.025em] tabular-nums md:text-[34px]",
           valueAccent
             ? variant === "warning"
               ? "text-warning-strong"
@@ -46,7 +45,7 @@ export default function StatCard({
         {value}
       </span>
       {secondary ? (
-        <span className={cx("text-[12px] leading-snug", MUTED)}>{secondary}</span>
+        <span className={cx("text-[12.5px] leading-snug", MUTED)}>{secondary}</span>
       ) : null}
     </div>
   );

@@ -218,13 +218,14 @@ export default function AssessmentListPage() {
     if (accessStatus === "PASSED") {
       if (isPractice) {
         return (
-          <PrimaryButton
+          <OutlineButton
             fullWidth
+            size="sm"
             onClick={() => navigate(`/assessments/${item.id}`)}
-            iconRight={<IconArrowRight size={16} />}
+            iconRight={<IconArrowRight size={15} />}
           >
             Ulangi Latihan
-          </PrimaryButton>
+          </OutlineButton>
         );
       }
       const resultTarget = item.learner_status?.latest_attempt_id
@@ -233,8 +234,9 @@ export default function AssessmentListPage() {
       return (
         <OutlineButton
           fullWidth
+          size="sm"
           onClick={() => navigate(resultTarget)}
-          iconRight={<IconArrowRight size={16} />}
+          iconRight={<IconArrowRight size={15} />}
         >
           Lihat Hasil
         </OutlineButton>
@@ -242,25 +244,52 @@ export default function AssessmentListPage() {
     }
 
     if (accessStatus === "NEEDS_PRACTICE") {
+      if (isPractice) {
+        return (
+          <OutlineButton
+            fullWidth
+            size="sm"
+            onClick={() => navigate(`/assessments/${item.id}`)}
+            iconRight={<IconArrowRight size={15} />}
+          >
+            Ulangi Latihan
+          </OutlineButton>
+        );
+      }
       return (
         <PrimaryButton
           fullWidth
+          size="sm"
           onClick={() => navigate(`/assessments/${item.id}`)}
-          iconRight={<IconArrowRight size={16} />}
+          iconRight={<IconArrowRight size={15} />}
         >
-          {isPractice ? "Ulangi Latihan" : "Ulangi Asesmen"}
+          Ulangi Asesmen
         </PrimaryButton>
       );
     }
 
-    // Default AVAILABLE
+    // Default AVAILABLE: Primary untuk Core/Remedial, Outline untuk Bank Latihan agar fokus jelas
+    if (isPractice) {
+      return (
+        <OutlineButton
+          fullWidth
+          size="sm"
+          onClick={() => navigate(`/assessments/${item.id}`)}
+          iconRight={<IconArrowRight size={15} />}
+        >
+          Mulai Latihan
+        </OutlineButton>
+      );
+    }
+
     return (
       <PrimaryButton
         fullWidth
+        size="sm"
         onClick={() => navigate(`/assessments/${item.id}`)}
-        iconRight={<IconArrowRight size={16} />}
+        iconRight={<IconArrowRight size={15} />}
       >
-        {isPractice ? "Mulai Latihan" : "Mulai Asesmen"}
+        Mulai Asesmen
       </PrimaryButton>
     );
   };
@@ -293,81 +322,45 @@ export default function AssessmentListPage() {
         }
       />
 
-      {/* 01 — Alur Tingkat Pembelajaran */}
-      <SectionHeader id="levels" index="1" title="Alur Tingkat Pembelajaran" />
-      <Grid cols={3} aria-label="Alur Tingkat Pembelajaran">
-        {/* Stage 1: Easy */}
-        <GridCell className="flex flex-col gap-2">
-          <div className="flex items-start justify-between gap-3">
-            <MicroMeta>Tahap 1</MicroMeta>
+      {/* Alur progres 3 tahap ringkas (stepper) */}
+      <GlassPanel
+        variant="subtle"
+        className="mt-6 grid grid-cols-1 divide-y divide-hairline sm:grid-cols-3 sm:divide-x sm:divide-y-0 dark:divide-hairline-dark"
+        aria-label="Alur Tingkat Pembelajaran"
+      >
+        {[
+          {
+            step: "01",
+            name: "Tingkat Dasar",
+            passed: levelProgression.easy.passed,
+            unlocked: true,
+          },
+          {
+            step: "02",
+            name: "Tingkat Menengah",
+            passed: levelProgression.medium.passed,
+            unlocked: levelProgression.medium.unlocked,
+          },
+          {
+            step: "03",
+            name: "Tingkat Lanjut",
+            passed: levelProgression.hard.passed,
+            unlocked: levelProgression.hard.unlocked,
+          },
+        ].map((st) => (
+          <div key={st.step} className="flex items-center justify-between gap-3 px-4 py-3.5">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <span className="font-mono text-[12px] font-semibold text-accent">{st.step}</span>
+              <span className={cx("truncate text-[13.5px] font-semibold", INK)}>{st.name}</span>
+            </div>
             <StatusBadge
-              variant={levelProgression.easy.passed ? "success" : "primary"}
-              label={levelProgression.easy.passed ? "Sudah Lulus" : "Tersedia"}
-              dot={levelProgression.easy.passed}
+              variant={st.passed ? "success" : st.unlocked ? "primary" : "neutral"}
+              label={st.passed ? "Lulus" : st.unlocked ? "Terbuka" : "Terkunci"}
+              dot={st.passed}
             />
           </div>
-          <h4 className={cx("text-sm font-bold md:text-[15px]", INK)}>Tingkat Dasar</h4>
-          <p className={cx("text-[12px] leading-relaxed", MUTED)}>
-            Fondasi HTML, CSS, dan JavaScript dasar.
-          </p>
-        </GridCell>
-
-        {/* Stage 2: Medium */}
-        <GridCell className="flex flex-col gap-2">
-          <div className="flex items-start justify-between gap-3">
-            <MicroMeta>Tahap 2</MicroMeta>
-            <StatusBadge
-              variant={
-                levelProgression.medium.passed
-                  ? "success"
-                  : levelProgression.medium.unlocked
-                  ? "primary"
-                  : "neutral"
-              }
-              label={
-                levelProgression.medium.passed
-                  ? "Sudah Lulus"
-                  : levelProgression.medium.unlocked
-                  ? "Terbuka"
-                  : "Belum Terbuka"
-              }
-              dot={levelProgression.medium.passed}
-            />
-          </div>
-          <h4 className={cx("text-sm font-bold md:text-[15px]", INK)}>Tingkat Menengah</h4>
-          <p className={cx("text-[12px] leading-relaxed", MUTED)}>
-            Logika pemrograman &amp; interaktivitas. Memerlukan kelulusan Tingkat Dasar.
-          </p>
-        </GridCell>
-
-        {/* Stage 3: Hard */}
-        <GridCell className="flex flex-col gap-2">
-          <div className="flex items-start justify-between gap-3">
-            <MicroMeta>Tahap 3</MicroMeta>
-            <StatusBadge
-              variant={
-                levelProgression.hard.passed
-                  ? "success"
-                  : levelProgression.hard.unlocked
-                  ? "primary"
-                  : "neutral"
-              }
-              label={
-                levelProgression.hard.passed
-                  ? "Sudah Lulus"
-                  : levelProgression.hard.unlocked
-                  ? "Terbuka"
-                  : "Belum Terbuka"
-              }
-              dot={levelProgression.hard.passed}
-            />
-          </div>
-          <h4 className={cx("text-sm font-bold md:text-[15px]", INK)}>Tingkat Lanjut</h4>
-          <p className={cx("text-[12px] leading-relaxed", MUTED)}>
-            Arsitektur aplikasi &amp; performa. Memerlukan kelulusan Tingkat Menengah.
-          </p>
-        </GridCell>
-      </Grid>
+        ))}
+      </GlassPanel>
 
       {/* Loading & Error States */}
       {isLoading && (
@@ -382,15 +375,16 @@ export default function AssessmentListPage() {
         />
       )}
 
-      {/* 02 — Asesmen Tingkat Kemahiran */}
+      {/* 01 — Asesmen Tingkat Kemahiran */}
       {!isLoading && !error && (
         <>
-          <SectionHeader id="core" index="2" title="Asesmen Tingkat Kemahiran" />
-          <GlassPanel>
-            <p className={cx("text-[13px] leading-relaxed", MUTED)}>
-              Instrumen asesmen inti yang memetakan pemahaman konsep HTML, CSS, dan JavaScript secara bertahap.
-            </p>
-          </GlassPanel>
+          <SectionHeader
+            id="core"
+            index="1"
+            title="Asesmen Tingkat Kemahiran"
+            description="Instrumen asesmen inti untuk memetakan penguasaan HTML, CSS, dan JavaScript secara bertahap."
+            meta={`${coreAvailable.length} tingkat`}
+          />
           {coreAvailable.length === 0 ? (
             <EmptyState
               title="Belum Ada Asesmen Inti untuk Level Ini"
@@ -414,9 +408,8 @@ export default function AssessmentListPage() {
                 </>
               }
             />
-          ) : null}
-          {coreAvailable.length > 0 && (
-            <Grid cols={3} className="mt-8">
+          ) : (
+            <Grid cols={3} className="gap-5">
             {coreAvailable.map((cfg) => {
               const item = cfg.assessment;
               if (!item) return null;
@@ -428,64 +421,47 @@ export default function AssessmentListPage() {
                 : ["HTML", "CSS", "JavaScript"];
 
               return (
-                <GridCell
+                <GlassPanel
                   key={item.id}
-                  className={cx("flex flex-col gap-3", isLocked && "opacity-70")}
+                  variant={isLocked ? "subtle" : "elevated"}
+                  className={cx("flex flex-col gap-4 p-5", isLocked && "opacity-75")}
                 >
-                  {/* Card Header: Difficulty & Access Status */}
-                  <div className="flex flex-wrap items-center gap-2">
-                    <StatusBadge status={cfg.difficulty} label={cfg.levelName} />
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-mono text-[12px] font-semibold text-accent">
+                      {cfg.levelName}
+                    </span>
                     <StatusBadge status={accessStatus} />
                   </div>
 
-                  <h3 className={cx("text-base font-extrabold leading-snug tracking-tight", INK)}>
-                    {item.title}
-                  </h3>
-
-                  {/* Main Coverage */}
-                  <div className="flex flex-col gap-2">
-                    <MicroMeta>Cakupan Materi</MicroMeta>
-                    <div className="flex flex-wrap gap-2">
-                      {coveredTopics.map((top, idx) => (
-                        <SeverityBadge key={idx} tone="neutral">
-                          {top}
-                        </SeverityBadge>
-                      ))}
-                    </div>
+                  <div>
+                    <h3 className={cx("text-[16px] font-bold leading-snug tracking-tight", INK)}>
+                      {item.title}
+                    </h3>
+                    <p className={cx("mt-1.5 text-[13px] leading-relaxed", MUTED)}>
+                      Cakupan: {coveredTopics.join(", ")}
+                    </p>
                   </div>
 
-                  {/* Minimal Metadata List */}
-                  <div className="flex flex-col gap-2">
-                    <div className="flex items-center justify-between gap-3">
-                      <MicroMeta>Tingkat Kesulitan</MicroMeta>
-                      <span className={cx("text-[13px] font-bold", INK)}>{cfg.levelName}</span>
-                    </div>
-                    <div className="flex items-center justify-between gap-3">
-                      <MicroMeta>Jumlah Soal</MicroMeta>
-                      <span className={cx("text-[13px] font-bold", INK)}>
-                        {item.question_count || 30} Soal
+                  <div className={cx("flex items-center justify-between border-t pt-3 font-mono text-[12px]", HAIRLINE)}>
+                    <span className={MUTED}>{item.question_count || 30} soal</span>
+                    {item.learner_status?.best_score !== null && item.learner_status?.best_score !== undefined ? (
+                      <span
+                        className={cx(
+                          "font-semibold tabular-nums",
+                          item.learner_status.is_passed ? "text-positive-strong" : "text-accent"
+                        )}
+                      >
+                        Terbaik {Math.round(item.learner_status.best_score)}%
                       </span>
-                    </div>
-                    {item.learner_status?.best_score !== null && item.learner_status?.best_score !== undefined && (
-                      <div className="flex items-center justify-between gap-3">
-                        <MicroMeta>Skor Terbaik</MicroMeta>
-                        <span
-                          className={cx(
-                            "tabular-nums text-[13px] font-bold",
-                            item.learner_status.is_passed ? INK : "text-accent"
-                          )}
-                        >
-                          {Math.round(item.learner_status.best_score)}%
-                        </span>
-                      </div>
+                    ) : (
+                      <span className={MUTED}>Belum dikerjakan</span>
                     )}
                   </div>
 
-                  {/* Lock Explanation Note */}
                   {isLocked && (
                     <div
                       className={cx(
-                        "flex items-start gap-2 rounded-[3px] border p-3 text-[12px] leading-relaxed",
+                        "flex items-start gap-2 rounded-[3px] border bg-canvas/70 p-3 text-[12px] leading-relaxed dark:bg-canvas-dark/70",
                         HAIRLINE,
                         MUTED
                       )}
@@ -493,35 +469,32 @@ export default function AssessmentListPage() {
                       <IconLock size={14} className="mt-0.5 shrink-0" />
                       <span>
                         {item.learner_status?.lock_reason ||
-                          "Asesmen ini belum terbuka. Selesaikan tingkat sebelumnya terlebih dahulu."}
+                          "Selesaikan tingkat sebelumnya terlebih dahulu."}
                       </span>
                     </div>
                   )}
 
-                  {/* Single Relevant CTA */}
-                  <div className="mt-auto">
+                  <div className="mt-auto pt-1">
                     {renderAssessmentCta(item, isLocked)}
                   </div>
-                </GridCell>
+                </GlassPanel>
               );
             })}
             </Grid>
           )}
 
-          {/* 03 — Asesmen Penguatan Terarah (Only shown if recommended) */}
+          {/* 02 — Asesmen Penguatan Terarah (Only shown if recommended) */}
           {recommendedRemedials.length > 0 && (
             <>
-              <SectionHeader id="remedial" index="3" title="Asesmen Penguatan Terarah" />
-              <GlassPanel className="flex items-start gap-3">
-                <span className="shrink-0 text-accent">
-                  <IconTarget size={20} />
-                </span>
-                <p className={cx("text-[13px] leading-relaxed", MUTED)}>
-                  Latihan khusus untuk memperkuat pemahaman pada materi yang perlu ditingkatkan berdasarkan hasil evaluasi Anda.
-                </p>
-              </GlassPanel>
+              <SectionHeader
+                id="remedial"
+                index="2"
+                title="Asesmen Penguatan Terarah"
+                description="Latihan khusus untuk memperkuat materi yang terdeteksi masih perlu ditingkatkan."
+                meta={`${recommendedRemedials.length} rekomendasi`}
+              />
 
-              <Grid cols={3} className="mt-8">
+              <Grid cols={3} className="gap-5">
                 {recommendedRemedials.map((rem) => {
                   const accessStatus = rem.learner_status?.access_status || "AVAILABLE";
                   const coveredTopics = Array.isArray(rem.covered_topics) && rem.covered_topics.length > 0
@@ -529,83 +502,59 @@ export default function AssessmentListPage() {
                     : ["Materi Penguatan"];
 
                   return (
-                    <GridCell key={rem.id} className="flex flex-col gap-3">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <StatusBadge variant="neutral" label="Penguatan" />
+                    <GlassPanel key={rem.id} variant="brand" className="flex flex-col gap-3.5 p-5">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="inline-flex items-center gap-1.5 font-mono text-[12px] font-semibold text-accent">
+                          <IconTarget size={14} /> Penguatan
+                        </span>
                         <StatusBadge status={accessStatus} />
                       </div>
 
-                      <h3 className={cx("text-base font-extrabold leading-snug tracking-tight", INK)}>
-                        {rem.title}
-                      </h3>
-
-                      {/* Main Coverage */}
-                      <div className="flex flex-col gap-2">
-                        <MicroMeta>Materi Fokus</MicroMeta>
-                        <div className="flex flex-wrap gap-2">
-                          {coveredTopics.map((top, idx) => (
-                            <SeverityBadge key={idx} tone="neutral">
-                              {top}
-                            </SeverityBadge>
-                          ))}
-                        </div>
+                      <div>
+                        <h3 className={cx("text-[16px] font-bold leading-snug tracking-tight", INK)}>
+                          {rem.title}
+                        </h3>
+                        <p className={cx("mt-1 text-[13px]", MUTED)}>
+                          Fokus: {coveredTopics.join(", ")}
+                        </p>
                       </div>
 
-                      {/* Reason / Context */}
                       {rem.learner_status?.recommendation_reason && (
-                        <div
-                          className={cx(
-                            "rounded-[3px] border p-3 text-[12px] leading-relaxed",
-                            HAIRLINE,
-                            MUTED
-                          )}
-                        >
+                        <p className={cx("rounded-[3px] bg-cell p-3 text-[12.5px] leading-relaxed dark:bg-cell-dark", MUTED)}>
                           {rem.learner_status.recommendation_reason}
-                        </div>
+                        </p>
                       )}
 
-                      {/* Minimal Metadata List */}
-                      <div className="flex flex-col gap-2">
-                        <div className="flex items-center justify-between gap-3">
-                          <MicroMeta>Jumlah Soal</MicroMeta>
-                          <span className={cx("text-[13px] font-bold", INK)}>
-                            {rem.question_count || 20} Soal
+                      <div className={cx("flex items-center justify-between border-t pt-3 font-mono text-[12px]", HAIRLINE)}>
+                        <span className={MUTED}>{rem.question_count || 20} soal</span>
+                        {rem.learner_status?.best_score !== null && rem.learner_status?.best_score !== undefined ? (
+                          <span className={cx("font-semibold tabular-nums", INK)}>
+                            Terakhir {Math.round(rem.learner_status.best_score)}%
                           </span>
-                        </div>
-                        {rem.learner_status?.best_score !== null && rem.learner_status?.best_score !== undefined && (
-                          <div className="flex items-center justify-between gap-3">
-                            <MicroMeta>Skor Terakhir</MicroMeta>
-                            <span
-                              className={cx(
-                                "tabular-nums text-[13px] font-bold",
-                                rem.learner_status.is_passed ? INK : "text-accent"
-                              )}
-                            >
-                              {Math.round(rem.learner_status.best_score)}%
-                            </span>
-                          </div>
-                        )}
+                        ) : null}
                       </div>
 
-                      {/* Single Relevant CTA */}
-                      <div className="mt-auto">
+                      <div className="mt-auto pt-1">
                         {renderAssessmentCta(rem, false)}
                       </div>
-                    </GridCell>
+                    </GlassPanel>
                   );
                 })}
               </Grid>
             </>
           )}
 
-          {/* 04 — Bank Latihan Per Topik */}
-          <SectionHeader id="bank" index="4" title="Bank Latihan Per Topik" />
-          <GlassPanel className="flex flex-col gap-4">
-            <p className={cx("text-[13px] leading-relaxed", MUTED)}>
-              Latihan terarah 20 soal adaptif dengan potongan kode untuk mengasah penguasaan setiap topik spesifik.
-            </p>
+          {/* Bank Latihan Per Topik */}
+          <SectionHeader
+            id="bank"
+            index={recommendedRemedials.length > 0 ? "3" : "2"}
+            title="Bank Latihan Per Topik"
+            description="Latihan 20 soal adaptif dengan potongan kode untuk mengasah topik spesifik."
+            meta={`${filteredTopicPractices.length} modul`}
+          />
 
-            {/* Material Filter Chips */}
+          <GlassPanel variant="subtle" className="mb-6 flex flex-wrap items-center justify-between gap-3 px-4 py-3">
+            <span className={cx("font-mono text-[12px]", MUTED)}>Filter materi:</span>
             <div className="flex flex-wrap gap-2" role="group" aria-label="Filter materi">
               {[
                 { key: "ALL", label: "Semua Topik" },
@@ -622,9 +571,7 @@ export default function AssessmentListPage() {
                     onClick={() => setSelectedMaterialFilter(chip.key)}
                     className={cx(
                       CHIP_CLASS,
-                      isActive
-                        ? CHIP_ACTIVE
-                        : chipInactive
+                      isActive ? CHIP_ACTIVE : chipInactive
                     )}
                   >
                     {chip.label}
@@ -634,7 +581,7 @@ export default function AssessmentListPage() {
             </div>
           </GlassPanel>
 
-          <Grid cols={3} className="mt-8">
+          <Grid cols={3} className="gap-5">
             {filteredTopicPractices.map((practice) => {
                 const accessStatus = practice.learner_status?.access_status || "AVAILABLE";
                 const difficulty = (practice.difficulty || "MEDIUM").toUpperCase();
@@ -650,59 +597,39 @@ export default function AssessmentListPage() {
                   ? "JavaScript"
                   : "HTML";
 
-                const topicName = practice.topic_name || (Array.isArray(practice.covered_topics) && practice.covered_topics[0]) || practice.title;
-
                 return (
-                  <GridCell key={practice.id} className="flex flex-col gap-3">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <StatusBadge variant="primary" label={materialName} />
-                      <StatusBadge status={difficulty} label={diffLabel} />
+                  <GlassPanel key={practice.id} variant="elevated" className="flex flex-col gap-3.5 p-5">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className={cx("font-mono text-[12px] font-semibold", MUTED)}>
+                        {materialName} · {diffLabel}
+                      </span>
                       <StatusBadge status={accessStatus} />
                     </div>
 
-                    <h3 className={cx("text-base font-extrabold leading-snug tracking-tight", INK)}>
+                    <h3 className={cx("text-[15.5px] font-bold leading-snug tracking-tight", INK)}>
                       {practice.title}
                     </h3>
 
-                    <div className="flex flex-col gap-2">
-                      <MicroMeta>Materi &amp; Topik</MicroMeta>
-                      <div className="flex flex-wrap gap-2">
-                        <span className={cx("rounded-[2px] border px-2.5 py-0.5 text-[12px] font-semibold", HAIRLINE, INK)}>
-                          {materialName} • {topicName}
+                    <div className={cx("flex items-center justify-between border-t pt-3 font-mono text-[12px]", HAIRLINE)}>
+                      <span className={MUTED}>{practice.question_count || 20} soal</span>
+                      {practice.learner_status?.best_score !== null && practice.learner_status?.best_score !== undefined ? (
+                        <span
+                          className={cx(
+                            "font-semibold tabular-nums",
+                            practice.learner_status.is_passed ? "text-positive-strong" : "text-accent"
+                          )}
+                        >
+                          Terbaik {Math.round(practice.learner_status.best_score)}%
                         </span>
-                      </div>
-                    </div>
-
-                    <div className="flex flex-col gap-2">
-                      <div className="flex items-center justify-between gap-3">
-                        <MicroMeta>Tingkat Kesulitan</MicroMeta>
-                        <span className={cx("text-[13px] font-bold", INK)}>{diffLabel}</span>
-                      </div>
-                      <div className="flex items-center justify-between gap-3">
-                        <MicroMeta>Jumlah Soal</MicroMeta>
-                        <span className={cx("text-[13px] font-bold", INK)}>
-                          {practice.question_count || 20} Soal
-                        </span>
-                      </div>
-                      {practice.learner_status?.best_score !== null && practice.learner_status?.best_score !== undefined && (
-                        <div className="flex items-center justify-between gap-3">
-                          <MicroMeta>Skor Terbaik</MicroMeta>
-                          <span
-                            className={cx(
-                              "tabular-nums text-[13px] font-bold",
-                              practice.learner_status.is_passed ? INK : "text-accent"
-                            )}
-                          >
-                            {Math.round(practice.learner_status.best_score)}%
-                          </span>
-                        </div>
+                      ) : (
+                        <span className={MUTED}>Siap dikerjakan</span>
                       )}
                     </div>
 
-                    <div className="mt-auto">
+                    <div className="mt-auto pt-1">
                       {renderAssessmentCta(practice, false)}
                     </div>
-                  </GridCell>
+                  </GlassPanel>
                 );
               })}
             </Grid>

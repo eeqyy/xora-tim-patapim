@@ -45,6 +45,7 @@ import {
   IconChart,
   IconLock,
 } from "../components/Icons";
+import Dialog from "../components/Dialog";
 
 const FILTER_OPTIONS = [
   { key: "ALL", label: "Semua Materi" },
@@ -248,12 +249,6 @@ export default function LearningPathPage() {
     const found = findConceptById(prereqId);
     if (found) {
       setSelectedConcept(found);
-      setTimeout(() => {
-        const el = document.getElementById("concept-inspector");
-        if (el) {
-          el.scrollIntoView({ behavior: "smooth", block: "nearest" });
-        }
-      }, 50);
     }
   };
 
@@ -263,12 +258,6 @@ export default function LearningPathPage() {
       topicName,
       levelName,
     });
-    setTimeout(() => {
-      const el = document.getElementById("concept-inspector");
-      if (el) {
-        el.scrollIntoView({ behavior: "smooth", block: "nearest" });
-      }
-    }, 50);
   };
 
   // Friendly status formatter for concept inspector
@@ -495,71 +484,45 @@ export default function LearningPathPage() {
         }
       />
 
-      {/* Subjects Selector */}
+      {/* Unified Filter Toolbar (Mata Pelajaran + Kesiapan) */}
       {subjects.length === 0 ? (
         <EmptyState
           title="Belum Ada Mata Pelajaran"
           description="Belum ada data mata pelajaran yang tersedia di database."
         />
       ) : (
-        <GlassPanel className="mt-8 flex flex-col gap-3">
-          <MicroMeta>Pilih Mata Pelajaran:</MicroMeta>
-          <div className="flex flex-wrap gap-2">
-            {subjects.map((s) => (
-              <button
-                key={s.id}
-                type="button"
-                onClick={() => handleSelectSubject(s.id)}
-                className={cx(
-                  CHIP_CLASS,
-                  selectedSubjectId === s.id ? chipActive : chipInactive
-                )}
-              >
-                {s.name}
-              </button>
-            ))}
-          </div>
-        </GlassPanel>
-      )}
-
-      {/* Error Alert */}
-      {error && (
-        <ErrorState
-          title="Gagal Memuat Alur Belajar"
-          message={error}
-          onRetry={() => (selectedSubjectId ? fetchPath(selectedSubjectId) : fetchSubjects())}
-        />
-      )}
-
-      {/* Path Loading */}
-      {isLoadingPath && (
-        <LoadingState message="Memuat detail peta penguasaan belajar..." />
-      )}
-
-      {/* 2. Path Content */}
-      {!isLoadingPath && learningPath && (
-        <>
-          {/* Filter Bar */}
-          <SectionHeader
-            id="filter"
-            index="1"
-            title="Filter Materi"
-            meta={currentFilterLabel}
-          />
-          <GlassPanel className="flex flex-col gap-3">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <MicroMeta>Filter Materi Berdasarkan Kesiapan:</MicroMeta>
-              {statusFilter !== "ALL" && (
+        <GlassPanel variant="subtle" className="mt-6 flex flex-col gap-4 p-4 md:p-5">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center gap-2">
+              <MicroMeta className="mr-1 font-mono">Subjek:</MicroMeta>
+              {subjects.map((s) => (
                 <button
+                  key={s.id}
                   type="button"
-                  className="min-h-[44px] whitespace-nowrap text-[13px] font-semibold text-accent hover:underline"
-                  onClick={() => setStatusFilter("ALL")}
+                  onClick={() => handleSelectSubject(s.id)}
+                  className={cx(
+                    CHIP_CLASS,
+                    selectedSubjectId === s.id ? chipActive : chipInactive
+                  )}
                 >
-                  Reset filter
+                  {s.name}
                 </button>
-              )}
+              ))}
             </div>
-            <div className="flex flex-wrap gap-2">
+            {statusFilter !== "ALL" && (
+              <button
+                type="button"
+                className="text-[13px] font-semibold text-accent hover:underline"
+                onClick={() => setStatusFilter("ALL")}
+              >
+                Reset filter
+              </button>
+            )}
+          </div>
+
+          {!isLoadingPath && learningPath && (
+            <div className={cx("flex flex-wrap items-center gap-2 border-t pt-3.5", HAIRLINE)}>
+              <MicroMeta className="mr-1 font-mono">Kesiapan:</MicroMeta>
               {FILTER_OPTIONS.map((opt) => {
                 const count =
                   opt.key === "ALL"
@@ -587,148 +550,151 @@ export default function LearningPathPage() {
                 );
               })}
             </div>
-          </GlassPanel>
+          )}
+        </GlassPanel>
+      )}
 
-          {/* Interactive Concept Detail Panel (when concept selected) */}
-          {selectedConcept && (
-            <GlassPanel id="concept-inspector" variant="subtle" className="mt-6 flex flex-col gap-4 p-5 md:p-6">
-              <div className="flex flex-wrap items-start justify-between gap-3">
-                <div className="min-w-0">
-                  <MicroMeta>
-                    {selectedConcept.levelName || "Level"} ›{" "}
-                    {selectedConcept.topicName || "Topik"}
-                  </MicroMeta>
-                  <h3 className={cx("mt-1 text-xl font-extrabold leading-snug tracking-tight md:text-2xl", INK)}>
-                    {selectedConcept.name}
-                  </h3>
-                </div>
-                <div className="flex flex-wrap items-center gap-2">
-                  <StatusBadge
-                    status={selectedStatusInfo.badgeStatus}
-                    label={selectedStatusInfo.title}
-                    dot
-                  />
-                  <OutlineButton
-                    size="sm"
-                    onClick={() => setSelectedConcept(null)}
-                    aria-label="Tutup detail konsep"
-                  >
-                    Tutup
-                  </OutlineButton>
-                </div>
-              </div>
+      {/* Error Alert */}
+      {error && (
+        <ErrorState
+          title="Gagal Memuat Alur Belajar"
+          message={error}
+          onRetry={() => (selectedSubjectId ? fetchPath(selectedSubjectId) : fetchSubjects())}
+        />
+      )}
 
-              {selectedConcept.description && (
-                <p className={cx("text-[13px] leading-relaxed", MUTED)}>
-                  {selectedConcept.description}
+      {/* Path Loading */}
+      {isLoadingPath && (
+        <LoadingState message="Memuat detail peta penguasaan belajar..." />
+      )}
+
+      {/* Concept Detail Inspector Dialog (tidak melompatkan posisi scroll!) */}
+      <Dialog
+        open={Boolean(selectedConcept)}
+        onClose={() => setSelectedConcept(null)}
+        title={selectedConcept?.name}
+        description={
+          selectedConcept
+            ? `${selectedConcept.levelName || "Level"} › ${selectedConcept.topicName || "Topik"}`
+            : undefined
+        }
+        className="max-w-2xl"
+        footer={
+          <OutlineButton size="sm" onClick={() => setSelectedConcept(null)}>
+            Tutup
+          </OutlineButton>
+        }
+      >
+        {selectedConcept && (
+          <div id="concept-inspector" className="mt-4 flex flex-col gap-4">
+            <div className="flex flex-wrap items-center gap-2">
+              <StatusBadge
+                status={selectedStatusInfo.badgeStatus}
+                label={selectedStatusInfo.title}
+                dot
+              />
+              <span className={cx("text-[12.5px]", MUTED)}>{selectedStatusInfo.desc}</span>
+            </div>
+
+            {selectedConcept.description && (
+              <p className={cx("text-[13.5px] leading-relaxed", MUTED)}>
+                {selectedConcept.description}
+              </p>
+            )}
+
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+              <div className="rounded-[3px] bg-cell p-3.5 dark:bg-cell-dark">
+                <MicroMeta>Penguasaan</MicroMeta>
+                <p className={cx("mt-1 font-display text-2xl font-semibold tabular-nums", INK)}>
+                  {selectedConcept.mastery_score !== null
+                    ? `${selectedConcept.mastery_score}%`
+                    : "Belum Dinilai"}
                 </p>
-              )}
-
-              {/* Metrics Grid */}
-              <Grid cols={3}>
-                <GridCell className="flex flex-col gap-1">
-                  <MicroMeta>Tingkat Penguasaan</MicroMeta>
-                  <span className={cx("text-2xl font-extrabold tracking-tight", INK)}>
-                    {selectedConcept.mastery_score !== null
-                      ? `${selectedConcept.mastery_score}%`
-                      : "Belum Dinilai"}
-                  </span>
-                  {selectedConcept.mastery_score !== null && (
-                    <ProgressBar
-                      value={Math.min(100, Math.max(0, selectedConcept.mastery_score))}
-                      showPercent={false}
-                      size="sm"
-                      variant={
-                        selectedConcept.mastery_score >= 70
-                          ? "primary"
-                          : selectedConcept.mastery_score >= 40
-                          ? "warning"
-                          : "error"
-                      }
-                      className="mt-1"
-                    />
-                  )}
-                </GridCell>
-
-                <GridCell className="flex flex-col gap-1">
-                  <MicroMeta>Bukti Asesmen Terkumpul</MicroMeta>
-                  <span className={cx("text-2xl font-extrabold tracking-tight", INK)}>
-                    {selectedConcept.evidence_count > 0
-                      ? `${selectedConcept.evidence_count} bukti`
-                      : "0 bukti"}
-                  </span>
-                  <span className={cx("text-[11px] leading-snug", MUTED)}>
-                    {selectedConcept.evidence_confidence !== null
-                      ? `Tingkat keyakinan: ${selectedConcept.evidence_confidence}%`
-                      : "Belum ada keyakinan bukti"}
-                  </span>
-                </GridCell>
-
-                <GridCell className="flex flex-col gap-1">
-                  <MicroMeta>Status Pembelajaran</MicroMeta>
-                  <span className={cx("text-base font-bold", INK)}>{selectedStatusInfo.title}</span>
-                  <span className={cx("text-[11px] leading-snug", MUTED)}>
-                    {selectedStatusInfo.desc}
-                  </span>
-                </GridCell>
-              </Grid>
-
-              {/* Prerequisites Chain */}
-              <div className={cx("flex flex-col gap-3 border-t pt-4", HAIRLINE)}>
-                <h4 className={cx("text-sm font-bold", INK)}>Relasi Prasyarat:</h4>
-                {!selectedConcept.prerequisites || selectedConcept.prerequisites.length === 0 ? (
-                  <p className={cx("text-[13px] leading-relaxed", MUTED)}>
-                    Materi pondasi dasar, tidak membutuhkan materi prasyarat sebelumnya.
-                  </p>
-                ) : (
-                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                    {selectedConcept.prerequisites.map((p) => (
-                      <div
-                        key={p.id}
-                        className={cx(
-                          "flex min-h-[44px] cursor-pointer flex-col gap-2 rounded-[3px] border p-4 transition-colors",
-                          p.satisfied
-                            ? "border-transparent bg-cell dark:bg-cell-dark"
-                            : "border-hairline hover:bg-cell dark:border-hairline-dark dark:hover:bg-cell-dark"
-                        )}
-                        onClick={() => handlePrerequisiteClick(p.id)}
-                        onKeyDown={(e) => {
-                          if (e.key === "Enter" || e.key === " ") {
-                            e.preventDefault();
-                            handlePrerequisiteClick(p.id);
-                          }
-                        }}
-                        role="button"
-                        tabIndex={0}
-                        title="Klik untuk melihat materi prasyarat ini"
-                      >
-                        <div className="flex flex-wrap items-start justify-between gap-2">
-                          <span className={cx("text-sm font-bold", INK)}>{p.name}</span>
-                          <StatusBadge
-                            variant={p.satisfied ? "success" : "error"}
-                            label={p.satisfied ? "Terpenuhi" : "Belum Terpenuhi"}
-                          />
-                        </div>
-                        <div className="flex flex-wrap items-center justify-between gap-2">
-                          <span className={cx("text-[12px]", MUTED)}>
-                            Penguasaan:{" "}
-                            <strong className={cx("font-bold", INK)}>
-                              {p.mastery_score !== null ? `${p.mastery_score}%` : "Belum Dinilai"}
-                            </strong>
-                          </span>
-                          <span className={cx("text-[12px]", MUTED)}>Target: ≥70%</span>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
+                {selectedConcept.mastery_score !== null && (
+                  <ProgressBar
+                    value={Math.min(100, Math.max(0, selectedConcept.mastery_score))}
+                    showPercent={false}
+                    size="sm"
+                    variant={
+                      selectedConcept.mastery_score >= 70
+                        ? "primary"
+                        : selectedConcept.mastery_score >= 40
+                        ? "warning"
+                        : "error"
+                    }
+                    className="mt-2"
+                  />
                 )}
               </div>
 
-              {/* Contextual Action CTA */}
-              {renderConceptAction(selectedConcept)}
-            </GlassPanel>
-          )}
+              <div className="rounded-[3px] bg-cell p-3.5 dark:bg-cell-dark">
+                <MicroMeta>Bukti Asesmen</MicroMeta>
+                <p className={cx("mt-1 font-display text-2xl font-semibold tabular-nums", INK)}>
+                  {selectedConcept.evidence_count || 0} bukti
+                </p>
+                <p className={cx("mt-1 text-[12px]", MUTED)}>
+                  {selectedConcept.evidence_confidence !== null
+                    ? `Keyakinan ${selectedConcept.evidence_confidence}%`
+                    : "Belum ada keyakinan"}
+                </p>
+              </div>
 
+              <div className="rounded-[3px] bg-cell p-3.5 dark:bg-cell-dark">
+                <MicroMeta>Prasyarat</MicroMeta>
+                <p className={cx("mt-1 font-display text-2xl font-semibold tabular-nums", INK)}>
+                  {selectedConcept.prerequisites?.length || 0} konsep
+                </p>
+                <p className={cx("mt-1 text-[12px]", MUTED)}>
+                  {selectedConcept.prerequisites?.length ? "Klik prasyarat di bawah" : "Materi pondasi"}
+                </p>
+              </div>
+            </div>
+
+            {/* Prerequisites Chain */}
+            <div className={cx("border-t pt-4", HAIRLINE)}>
+              <h4 className={cx("text-[13.5px] font-bold", INK)}>Relasi Prasyarat</h4>
+              {!selectedConcept.prerequisites || selectedConcept.prerequisites.length === 0 ? (
+                <p className={cx("mt-1.5 text-[13px] leading-relaxed", MUTED)}>
+                  Materi pondasi dasar, tidak membutuhkan materi prasyarat sebelumnya.
+                </p>
+              ) : (
+                <div className="mt-2.5 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                  {selectedConcept.prerequisites.map((p) => (
+                    <button
+                      key={p.id}
+                      type="button"
+                      className={cx(
+                        "flex min-h-[44px] flex-col gap-1.5 rounded-[3px] border p-3 text-left transition-colors",
+                        p.satisfied
+                          ? "border-positive/30 bg-positive-soft/40 hover:bg-positive-soft/70"
+                          : "border-hairline bg-cell hover:border-ink/40 dark:border-hairline-dark dark:bg-cell-dark"
+                      )}
+                      onClick={() => handlePrerequisiteClick(p.id)}
+                    >
+                      <div className="flex w-full items-start justify-between gap-2">
+                        <span className={cx("text-[13.5px] font-semibold", INK)}>{p.name}</span>
+                        <StatusBadge
+                          variant={p.satisfied ? "success" : "error"}
+                          label={p.satisfied ? "Terpenuhi" : "Belum"}
+                        />
+                      </div>
+                      <span className={cx("text-[12px] tabular-nums", MUTED)}>
+                        Penguasaan: {p.mastery_score !== null ? `${p.mastery_score}%` : "Belum Dinilai"} · Target ≥70%
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {renderConceptAction(selectedConcept)}
+          </div>
+        )}
+      </Dialog>
+
+      {/* 2. Path Content */}
+      {!isLoadingPath && learningPath && (
+        <>
           {/* 3. Levels & Topics Hierarchy */}
           {!learningPath.levels || learningPath.levels.length === 0 ? (
             <EmptyState
@@ -749,177 +715,148 @@ export default function LearningPathPage() {
             <>
               <SectionHeader
                 id="levels"
-                index="2"
-                title="Struktur Level & Topik"
-                meta={`${learningPath.levels.length} TINGKAT`}
+                index="1"
+                title="Struktur Level &amp; Topik"
+                description="Klik konsep mana saja untuk melihat detail penguasaan, relasi prasyarat, dan langkah belajar tanpa menggeser halaman."
+                meta={`${learningPath.levels.length} tingkat`}
               />
-              {learningPath.levels.map((level, lvlIdx) => {
-                const levelMatchingCount = (level.topics || []).reduce(
-                  (acc, t) => acc + (t.concepts || []).filter(matchesFilter).length,
-                  0
-                );
 
-                if (levelMatchingCount === 0 && statusFilter !== "ALL") {
-                  return null; // Don't render empty level cards when user filtered out its content
-                }
+              <div className="flex flex-col gap-6">
+                {learningPath.levels.map((level, lvlIdx) => {
+                  const levelMatchingCount = (level.topics || []).reduce(
+                    (acc, t) => acc + (t.concepts || []).filter(matchesFilter).length,
+                    0
+                  );
 
-                return (
-                  <CenterActive as="section" key={level.id} className="group/level mt-10">
-                    {/* Materi utama (tingkat): garis — judul — garis.
-                        Kursor di mana pun di blok ini (desktop) atau posisi
-                        bagian ini di tengah layar (HP) membuat garis
-                        batasnya menyala biru. */}
-                    <div className={LEVEL_RULE} />
-                    {/* Judul dirapikan: di HP label/tingkat, judul, dan
-                        keterangan menumpuk rata kiri (tidak menjorok ke
-                        samping label) — di layar lebar kembali sebaris. */}
-                    <div className="flex flex-col gap-3 pt-6 md:flex-row md:items-start md:justify-between">
-                      <div className="flex min-w-0 flex-col gap-1.5 md:flex-row md:items-start md:gap-3">
-                        <MicroMeta className="shrink-0 md:mt-0.5">
-                          Tingkat {level.order_index ?? lvlIdx + 1}
-                        </MicroMeta>
+                  if (levelMatchingCount === 0 && statusFilter !== "ALL") {
+                    return null;
+                  }
+
+                  return (
+                    <GlassPanel
+                      key={level.id}
+                      variant="elevated"
+                      className="p-5 md:p-6"
+                    >
+                      {/* Level Header */}
+                      <div className={cx("flex flex-wrap items-start justify-between gap-3 border-b pb-4", HAIRLINE)}>
                         <div className="min-w-0">
-                          <h3 className={cx("text-lg font-extrabold leading-snug tracking-tight md:text-xl", INK)}>
+                          <span className="font-mono text-[12px] font-semibold text-accent">
+                            TINGKAT {String(level.order_index ?? lvlIdx + 1).padStart(2, "0")}
+                          </span>
+                          <h3 className={cx("mt-1 font-display text-[19px] font-semibold leading-snug md:text-[21px]", INK)}>
                             {level.name}
                           </h3>
                           {level.description && (
-                            <p className={cx("mt-1.5 text-[13px] leading-relaxed", MUTED)}>
+                            <p className={cx("mt-1 max-w-2xl text-[13.5px] leading-relaxed", MUTED)}>
                               {level.description}
                             </p>
                           )}
                         </div>
-                      </div>
-                      <div className="shrink-0">
                         <StatusBadge status={level.difficulty} />
                       </div>
-                    </div>
 
-                    {/* Garis antara judul materi utama dan materi turunannya. */}
-                    <div className={cx(LEVEL_RULE, "mt-7")} />
-
-                    {/* Materi turunan (topik & konsep) */}
-                    {!level.topics || level.topics.length === 0 ? (
-                      <p className={cx("mt-6 text-[13px]", MUTED)}>
-                        Belum ada topik pada tingkat ini.
-                      </p>
-                    ) : (
-                      <>
-                        <h4 className={cx("mt-6 text-[13px] font-semibold", MUTED)}>
-                          Daftar Topik &amp; Konsep Materi
-                        </h4>
-                        <Grid cols={2} className="mt-6">
+                      {/* Topics under Level */}
+                      {!level.topics || level.topics.length === 0 ? (
+                        <p className={cx("mt-4 text-[13.5px]", MUTED)}>
+                          Belum ada topik pada tingkat ini.
+                        </p>
+                      ) : (
+                        <Grid cols={2} className="mt-5 gap-4">
                           {level.topics.map((topic, topIdx) => {
                             const matchingConcepts = (topic.concepts || []).filter(matchesFilter);
 
                             if (matchingConcepts.length === 0 && statusFilter !== "ALL") {
-                              return null; // Don't render empty topic cards when filtered out
+                              return null;
                             }
 
                             return (
-                              <CenterActive
-                                as={GridCell}
+                              <div
                                 key={topic.id}
-                                className="cell-line flex flex-col gap-3"
+                                className={cx(
+                                  "flex flex-col gap-3 rounded-[4px] border bg-cell p-4 dark:bg-cell-dark",
+                                  HAIRLINE
+                                )}
                               >
-                                <div className="flex items-start gap-2">
-                                  <MicroMeta className="mt-0.5 shrink-0">{topIdx + 1}.</MicroMeta>
-                                  <div className="min-w-0 flex-1">
-                                    <h5 className={cx("text-sm font-bold", INK)}>{topic.name}</h5>
+                                <div className="flex items-start justify-between gap-2">
+                                  <div className="min-w-0">
+                                    <h4 className={cx("text-[15px] font-bold leading-snug", INK)}>
+                                      <span className="mr-1.5 font-mono text-[12.5px] text-accent">
+                                        {topIdx + 1}.
+                                      </span>
+                                      {topic.name}
+                                    </h4>
                                     {topic.description && (
-                                      <p className={cx("mt-1 text-[12px] leading-relaxed", MUTED)}>
+                                      <p className={cx("mt-1 text-[12.5px] leading-relaxed", MUTED)}>
                                         {topic.description}
                                       </p>
                                     )}
                                   </div>
+                                  <MicroMeta className="shrink-0 font-mono">
+                                    {matchingConcepts.length}/{(topic.concepts || []).length}
+                                  </MicroMeta>
                                 </div>
 
-                                {/* Concepts under Topic */}
-                                <div className="flex flex-col gap-2">
-                                  <div className="flex flex-wrap items-center justify-between gap-2">
-                                    <MicroMeta>Konsep Kompetensi</MicroMeta>
-                                    <MicroMeta>
-                                      {matchingConcepts.length} dari {(topic.concepts || []).length} materi
-                                    </MicroMeta>
+                                {!topic.concepts || topic.concepts.length === 0 ? (
+                                  <p className={cx("text-[12.5px]", MUTED)}>
+                                    Belum ada materi terhubung.
+                                  </p>
+                                ) : matchingConcepts.length === 0 ? (
+                                  <p className={cx("text-[12.5px] italic", MUTED)}>
+                                    Tidak ada materi yang sesuai filter.
+                                  </p>
+                                ) : (
+                                  <div className="flex flex-wrap gap-2">
+                                    {matchingConcepts.map((concept) => {
+                                      const isSelected = selectedConcept?.id === concept.id;
+                                      const locked = concept.is_locked === true;
+                                      const dotTone = conceptDotTone(concept);
+
+                                      return (
+                                        <button
+                                          key={concept.id}
+                                          type="button"
+                                          onClick={() =>
+                                            handleSelectConcept(concept, topic.name, level.name)
+                                          }
+                                          className={cx(
+                                            "inline-flex min-h-[38px] max-w-full items-center gap-2 rounded-[3px] border px-3 py-1.5 text-left transition-colors",
+                                            isSelected
+                                              ? "border-brand bg-brand-soft"
+                                              : locked
+                                              ? "border-hairline/60 bg-canvas/70 opacity-75 dark:border-hairline-dark dark:bg-canvas-dark/70"
+                                              : "border-hairline bg-surface hover:border-brand/60 dark:border-hairline-dark dark:bg-surface-dark"
+                                          )}
+                                          title={`Klik untuk melihat detail: ${concept.name}`}
+                                        >
+                                          <span
+                                            className={cx("h-2 w-2 shrink-0 rounded-full", dotTone)}
+                                            aria-hidden="true"
+                                          />
+                                          <span className={cx("truncate text-[13px] font-semibold", locked ? MUTED : INK)}>
+                                            {concept.name}
+                                          </span>
+                                          {locked ? (
+                                            <IconLock size={12} className="shrink-0 text-muted dark:text-muted-dark" />
+                                          ) : concept.mastery_score !== null ? (
+                                            <span className={cx("shrink-0 font-mono text-[11.5px] font-semibold tabular-nums", MUTED)}>
+                                              {concept.mastery_score}%
+                                            </span>
+                                          ) : null}
+                                        </button>
+                                      );
+                                    })}
                                   </div>
-
-                                  {!topic.concepts || topic.concepts.length === 0 ? (
-                                    <p className={cx("text-[12px]", MUTED)}>
-                                      Belum ada materi terhubung.
-                                    </p>
-                                  ) : matchingConcepts.length === 0 ? (
-                                    <p className={cx("text-[12px] italic", MUTED)}>
-                                      Tidak ada materi yang sesuai dengan filter saat ini.
-                                    </p>
-                                  ) : (
-                                    <div className="flex flex-wrap gap-2">
-                                      {matchingConcepts.map((concept) => {
-                                        const isSelected = selectedConcept?.id === concept.id;
-                                        const locked = concept.is_locked === true;
-                                        const dotTone = conceptDotTone(concept);
-
-                                        return (
-                                          <button
-                                            key={concept.id}
-                                            type="button"
-                                            onClick={() =>
-                                              handleSelectConcept(concept, topic.name, level.name)
-                                            }
-                                            className={cx(
-                                              "flex min-h-[44px] max-w-full flex-col gap-1 rounded-[3px] border px-3.5 py-2.5 text-left transition-colors",
-                                              isSelected
-                                                ? "border-brand bg-brand-soft"
-                                                : locked
-                                                ? "border-transparent bg-cell dark:bg-cell-dark"
-                                                : "border-hairline hover:bg-cell dark:border-hairline-dark dark:hover:bg-cell-dark"
-                                            )}
-                                            title={`Klik untuk melihat detail: ${concept.name}`}
-                                          >
-                                            <span className="flex items-center gap-2">
-                                              <span
-                                                className={cx("h-1.5 w-1.5 shrink-0 rounded-full", dotTone)}
-                                                aria-hidden="true"
-                                              />
-                                              <span className={cx("truncate text-[12px] font-bold", locked ? MUTED : INK)}>
-                                                {concept.name}
-                                              </span>
-                                              {locked && (
-                                                <IconLock size={12} className="shrink-0 text-muted dark:text-muted-dark" />
-                                              )}
-                                            </span>
-
-                                            <span className="flex flex-wrap items-center gap-2">
-                                              <span className={cx("tabular-nums text-[12px]", MUTED)}>
-                                                {concept.mastery_score !== null
-                                                  ? `${concept.mastery_score}%`
-                                                  : "Belum dinilai"}
-                                              </span>
-                                              {concept.prerequisites && concept.prerequisites.length > 0 && (
-                                                <span
-                                                  className={cx("rounded-[2px] border px-2 py-0.5 tabular-nums text-[12px]", HAIRLINE, MUTED)}
-                                                  title={`${concept.prerequisites.length} prasyarat`}
-                                                >
-                                                  Prasyarat: {concept.prerequisites.length}
-                                                </span>
-                                              )}
-                                            </span>
-                                          </button>
-                                        );
-                                      })}
-                                    </div>
-                                  )}
-                                </div>
-                              </CenterActive>
+                                )}
+                              </div>
                             );
                           })}
                         </Grid>
-                      </>
-                    )}
-                  </CenterActive>
-                );
-              })}
-
-              {/* Garis penutup struktur materi. */}
-              <div className={cx("mt-10 border-t", RULE)} />
+                      )}
+                    </GlassPanel>
+                  );
+                })}
+              </div>
             </>
           )}
         </>

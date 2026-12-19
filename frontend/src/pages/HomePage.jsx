@@ -3,7 +3,7 @@
 // frontend/src/pages/HomePage.jsx
 // ============================================================
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   motion,
   useScroll,
@@ -14,6 +14,7 @@ import {
 } from "framer-motion";
 import { useAuth } from "../context/AuthContext";
 import { useTheme } from "../context/ThemeContext";
+import { useNavbarControl } from "../context/NavbarContext";
 import { Link, useRouter } from "../context/RouterContext";
 import {
   PageContainer,
@@ -35,8 +36,56 @@ import {
   IconAlertTriangle,
 } from "../components/Icons";
 
-const SPRING_CFG = { stiffness: 120, damping: 26, mass: 0.35 };
+// Critically-damped physics (damping ratio > 1, nol pantulan/overshoot ala Sums Lab)
+const SPRING_CFG = { stiffness: 105, damping: 32, mass: 0.45 };
 const EASE_OUT = [0.22, 1, 0.36, 1];
+const HERO_SCATTER_CHARS = "mudah dibaca".split("");
+
+/* Angka KPI yang menggulir mulus antar-step di Lineage Inspector */
+function RollingBigNumber({ value }) {
+  const numericMatch = /^(\d+)%$/.exec(String(value));
+  const targetNum = numericMatch ? Number(numericMatch[1]) : null;
+  const springVal = useSpring(targetNum ?? 72, { stiffness: 90, damping: 24, mass: 0.4 });
+  const [display, setDisplay] = useState(value);
+
+  useEffect(() => {
+    if (targetNum === null) {
+      setDisplay(value);
+      return;
+    }
+    springVal.set(targetNum);
+  }, [targetNum, value, springVal]);
+
+  useMotionValueEvent(springVal, "change", (latest) => {
+    if (targetNum !== null) {
+      setDisplay(`${Math.round(latest)}%`);
+    }
+  });
+
+  return <>{display}</>;
+}
+
+/* Per-karakter zero-gravity scatter saat hero digulir keluar (GPU transform-only) */
+function ScatterChar({ ch, index, smooth }) {
+  const yDrift = -14 - ((index * 17) % 34);
+  const rotDrift = index % 2 === 0 ? -4 - (index % 5) : 3 + (index % 5);
+  const y = useTransform(smooth, [0.18, 0.82], [0, yDrift]);
+  const rotate = useTransform(smooth, [0.18, 0.82], [0, rotDrift]);
+  const opacity = useTransform(smooth, [0.42, 0.9], [1, 0.15]);
+
+  if (ch === " ") {
+    return <span className="inline-block w-[0.26em]" aria-hidden="true">&nbsp;</span>;
+  }
+
+  return (
+    <motion.span
+      style={{ y, rotate, opacity }}
+      className="inline-block will-change-transform"
+    >
+      {ch}
+    </motion.span>
+  );
+}
 
 /* ── Data Scene 3: Scroll-Driven Lineage Inspector (frame_04) ── */
 const LINEAGE_STEPS = [
@@ -330,6 +379,7 @@ function StepPhoto({ photo, isDark, eager = false }) {
    ════════════════════════════════════════════════════════════ */
 function HeroScene({ isDark, navigate }) {
   const containerRef = useRef(null);
+  const [heroReticle, setHeroReticle] = useState(false);
   const { scrollYProgress } = useScroll({
     target: containerRef,
     offset: ["start start", "end start"],
@@ -337,20 +387,20 @@ function HeroScene({ isDark, navigate }) {
   const smooth = useSpring(scrollYProgress, SPRING_CFG);
 
   // Staggered headline splits apart gently on scroll exit (frame_02)
-  const line1X = useTransform(smooth, [0, 0.75], [0, -48]);
-  const line2X = useTransform(smooth, [0, 0.75], [0, 56]);
-  const line3Y = useTransform(smooth, [0, 0.75], [0, -26]);
-  const heroFade = useTransform(smooth, [0.55, 0.98], [1, 0.12]);
+  const line1X = useTransform(smooth, [0, 0.75], [0, -44]);
+  const line2X = useTransform(smooth, [0, 0.75], [0, 48]);
+  const heroFade = useTransform(smooth, [0.58, 0.98], [1, 0.1]);
 
   // Scattered left cubes converge rightward into the structured cluster
   const scatterShiftX = useTransform(smooth, [0, 0.7], [0, 110]);
   const midClusterX = useTransform(smooth, [0, 0.7], [0, 55]);
   const pathDraw = useTransform(smooth, [0, 0.55], [0.22, 1]);
-  const rightClusterScale = useTransform(smooth, [0, 0.65], [0.95, 1.08]);
+  const rightClusterScale = useTransform(smooth, [0, 0.65], [0.96, 1.07]);
 
-  // Vertical #0000FF thread extends from bottom of hero into Scene 2
-  const exitThreadScale = useTransform(smooth, [0.32, 0.92], [0, 1]);
-  const exitDotOpacity = useTransform(smooth, [0.55, 0.9], [0, 1]);
+  // Titik periode #0000FF lepas ke bawah menarik benang vertikal (damped lag)
+  const dotDropY = useTransform(smooth, [0.12, 0.86], [0, 96]);
+  const exitThreadScale = useTransform(smooth, [0.24, 0.9], [0, 1]);
+  const exitDotOpacity = useTransform(smooth, [0.45, 0.85], [0, 1]);
 
   const lineMuted = isDark ? "#41403E" : "#BDBAB3";
   const scattered = [
@@ -401,10 +451,25 @@ function HeroScene({ isDark, navigate }) {
                 initial={{ opacity: 0, y: 32 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.65, delay: 0.16, ease: EASE_OUT }}
-                style={{ y: line3Y }}
-                className="block will-change-transform md:pl-[4%]"
+                className="block md:pl-[4%]"
               >
-                mudah dibaca<span className="text-brand">.</span>
+                <span className="sr-only">mudah dibaca.</span>
+                <span aria-hidden="true">
+                  {HERO_SCATTER_CHARS.map((ch, idx) => (
+                    <ScatterChar key={idx} ch={ch} index={idx} smooth={smooth} />
+                  ))}
+                  <motion.span
+                    style={{ y: dotDropY }}
+                    className="relative inline-block text-brand will-change-transform"
+                  >
+                    .
+                    <motion.span
+                      animate={{ scale: [1, 1.9, 1], opacity: [0.45, 0, 0.45] }}
+                      transition={{ duration: 3.4, repeat: Infinity, ease: "easeInOut" }}
+                      className="pointer-events-none absolute left-1/2 bottom-[0.18em] h-4 w-4 -translate-x-1/2 rounded-full border border-brand/60"
+                    />
+                  </motion.span>
+                </span>
               </motion.span>
             </h1>
 
@@ -433,7 +498,7 @@ function HeroScene({ isDark, navigate }) {
           </div>
 
           {/* Horizontal Scroll-Driven Isometric Cube Assembly Band */}
-          <div className="my-6 md:my-8">
+          <div className="relative my-6 md:my-8">
             <svg
               viewBox="0 0 920 205"
               className="h-auto w-full"
@@ -484,9 +549,53 @@ function HeroScene({ isDark, navigate }) {
                 <circle cx="628" cy="104" r="3.5" fill="#0000FF" />
               </motion.g>
 
-              {/* Right structured 3x3x3 mastery cube */}
-              <motion.g style={{ scale: rightClusterScale, transformOrigin: "760px 104px" }}>
+              {/* Right structured 3x3x3 mastery cube + interactive hover reticle ala t07 */}
+              <motion.g
+                style={{ scale: rightClusterScale, transformOrigin: "760px 104px" }}
+                onMouseEnter={() => setHeroReticle(true)}
+                onMouseLeave={() => setHeroReticle(false)}
+                className="cursor-pointer"
+              >
+                <rect x="695" y="28" width="130" height="148" fill="transparent" />
                 <IsoCluster cx={760} cy={104} size={15} dark={isDark} accentCenter />
+                <g
+                  style={{ opacity: heroReticle ? 1 : 0.45, transition: "opacity 220ms ease-out" }}
+                  stroke="#0000FF"
+                  strokeWidth="1.4"
+                  fill="none"
+                >
+                  <path d="M 702 44 L 702 34 L 712 34" />
+                  <path d="M 818 44 L 818 34 L 808 34" />
+                  <path d="M 702 158 L 702 168 L 712 168" />
+                  <path d="M 818 158 L 818 168 L 808 168" />
+                </g>
+                <g
+                  style={{
+                    opacity: heroReticle ? 1 : 0,
+                    transform: heroReticle ? "translateY(0px)" : "translateY(4px)",
+                    transition: "opacity 200ms ease-out, transform 200ms ease-out",
+                  }}
+                >
+                  <rect
+                    x="676"
+                    y="6"
+                    width="168"
+                    height="22"
+                    rx="2"
+                    fill={isDark ? "#2A2A28" : "#F8F7F3"}
+                    stroke="#0000FF"
+                    strokeWidth="0.9"
+                  />
+                  <rect x="684" y="14" width="6" height="6" fill="#0000FF" />
+                  <text
+                    x="696"
+                    y="20.5"
+                    className="font-mono text-[9.5px] font-semibold"
+                    fill={isDark ? "#E6E4DD" : "#1C1B1A"}
+                  >
+                    WEB DEV · 56 KONSEP · AKTIF
+                  </text>
+                </g>
               </motion.g>
             </svg>
           </div>
@@ -517,7 +626,7 @@ function HeroScene({ isDark, navigate }) {
         >
           <motion.span
             style={{ scaleY: exitThreadScale }}
-            className="h-14 w-px origin-top bg-brand"
+            className="h-16 w-px origin-top bg-brand"
           />
           <motion.span
             style={{ opacity: exitDotOpacity }}
@@ -530,79 +639,162 @@ function HeroScene({ isDark, navigate }) {
 }
 
 /* ════════════════════════════════════════════════════════════
-   SCENE 2 — BLUE THREAD + ROTATING 3x3x3 CUBE (frame_02 -> frame_03)
+   SCENE 2 — MISSION REVEAL + BREATHING CORRIDOR + 6-POLYCUBE EXPLOSION
    ════════════════════════════════════════════════════════════ */
 function CubeNarrativeScene({ isDark }) {
+  const missionRef = useRef(null);
   const ref = useRef(null);
+
+  const { scrollYProgress: missionProg } = useScroll({
+    target: missionRef,
+    offset: ["start 85%", "center 45%"],
+  });
+  const missionSmooth = useSpring(missionProg, SPRING_CFG);
+  const missionInkOpacity = useTransform(missionSmooth, [0.1, 0.85], [0.28, 1]);
+
   const { scrollYProgress } = useScroll({
     target: ref,
     offset: ["start end", "end start"],
   });
   const smooth = useSpring(scrollYProgress, SPRING_CFG);
 
-  const threadTop = useTransform(smooth, [0.05, 0.42], [0, 1]);
-  const threadBottom = useTransform(smooth, [0.58, 0.92], [0, 1]);
-  const cubeScale = useTransform(smooth, [0.12, 0.5, 0.88], [0.76, 1.06, 0.92]);
-  const cubeRotate = useTransform(smooth, [0.1, 0.9], [-10, 10]);
-  const leftX = useTransform(smooth, [0.18, 0.46], [-44, 0]);
-  const leftOpacity = useTransform(smooth, [0.18, 0.44], [0, 1]);
-  const rightX = useTransform(smooth, [0.28, 0.56], [44, 0]);
-  const rightOpacity = useTransform(smooth, [0.28, 0.54], [0, 1]);
+  const threadTop = useTransform(smooth, [0.04, 0.38], [0, 1]);
+  const threadBottom = useTransform(smooth, [0.64, 0.94], [0, 1]);
+  const cubeScale = useTransform(smooth, [0.1, 0.45, 0.72], [0.8, 1.04, 0.82]);
+  const cubeOpacity = useTransform(smooth, [0.5, 0.66], [1, 0.14]);
+  const explosionOpacity = useTransform(smooth, [0.46, 0.68], [0, 1]);
+  const explosionSpread = useTransform(smooth, [0.46, 0.82], [0.15, 1]);
+  const leftX = useTransform(smooth, [0.16, 0.42], [-36, 0]);
+  const leftOpacity = useTransform(smooth, [0.16, 0.4], [0, 1]);
+  const rightX = useTransform(smooth, [0.24, 0.5], [36, 0]);
+  const rightOpacity = useTransform(smooth, [0.24, 0.48], [0, 1]);
+
+  // 6 polycube radial arc offsets (t13 -> t14)
+  const polyArc = [
+    { dx: -155, dy: 72 },
+    { dx: -95, dy: 102 },
+    { dx: -32, dy: 116 },
+    { dx: 34, dy: 116 },
+    { dx: 96, dy: 102 },
+    { dx: 155, dy: 72 },
+  ];
 
   return (
-    <section ref={ref} className={cx("relative border-b lg:h-[170vh]", HAIRLINE)}>
-      <div className="lg:sticky lg:top-[58px] lg:flex lg:h-[calc(100dvh-58px)] lg:flex-col lg:justify-between">
-        {/* Top growing blue thread */}
-        <div className="flex flex-col items-center" aria-hidden="true">
-          <motion.span
-            style={{ scaleY: threadTop }}
-            className="h-16 w-px origin-top bg-brand md:h-24"
-          />
-          <span className="h-2.5 w-2.5 rounded-full bg-brand" />
-        </div>
-
-        {/* Center flanked cube */}
-        <div className="mx-auto w-full max-w-[1280px] px-5 py-10 md:px-8 xl:px-10">
-          <div className="grid grid-cols-1 items-center gap-10 md:grid-cols-[1fr_auto_1fr] md:gap-12">
-            <motion.p
-              style={{ x: leftX, opacity: leftOpacity }}
-              className={cx("text-[19px] leading-[1.45] will-change-transform md:text-right md:text-[22px]", MUTED)}
-            >
-              Xolearn memetakan{" "}
-              <strong className={cx("font-semibold", INK)}>penguasaan konsep secara utuh</strong>{" "}
-              di seluruh level dan topik kurikulum
-            </motion.p>
-
-            <motion.div
-              style={{ scale: cubeScale, rotate: cubeRotate }}
-              className="mx-auto w-[175px] will-change-transform md:w-[215px]"
-              aria-hidden="true"
-            >
-              <svg viewBox="0 0 200 180" className="h-auto w-full">
-                <IsoCluster cx={100} cy={92} size={18} dark={isDark} accentCenter />
-              </svg>
-            </motion.div>
-
-            <motion.p
-              style={{ x: rightX, opacity: rightOpacity }}
-              className={cx("text-[19px] leading-[1.45] will-change-transform md:text-[22px]", MUTED)}
-            >
-              dan menautkan setiap kesalahan kembali ke{" "}
-              <strong className={cx("font-semibold", INK)}>prasyarat dan bukti jawaban</strong>{" "}
-              di baliknya.
-            </motion.p>
+    <>
+      {/* Editorial Mission Beat + Breathing-Room Exhale Corridor (t09 -> t11) */}
+      <section ref={missionRef} className={cx("relative border-b py-24 md:py-36", HAIRLINE)}>
+        <div className="mx-auto grid max-w-[1280px] grid-cols-1 items-center gap-12 px-5 md:grid-cols-[1.35fr_0.65fr] md:px-8 xl:px-10">
+          <motion.p
+            style={{ opacity: missionInkOpacity }}
+            className={cx(
+              "font-display text-[clamp(1.65rem,3.4vw,2.75rem)] font-medium leading-[1.2] tracking-[-0.025em]",
+              INK
+            )}
+          >
+            Xolearn membangun{" "}
+            <span className="text-brand">lapisan diagnostik</span> agar setiap siswa dan pengajar
+            memahami akar penguasaan konsep di balik setiap nilai asesmen.
+          </motion.p>
+          <div className="hidden flex-col items-center justify-center md:flex" aria-hidden="true">
+            <motion.span
+              style={{ scaleY: missionSmooth }}
+              className="h-36 w-px origin-top bg-brand"
+            />
+            <span className="h-2.5 w-2.5 rounded-full bg-brand" />
           </div>
         </div>
+      </section>
 
-        {/* Bottom growing blue thread bridging into Scene 3 */}
-        <div className="flex flex-col items-center" aria-hidden="true">
-          <motion.span
-            style={{ scaleY: threadBottom }}
-            className="h-16 w-px origin-top bg-brand md:h-24"
-          />
+      <section ref={ref} className={cx("relative border-b lg:h-[195vh]", HAIRLINE)}>
+        <div className="lg:sticky lg:top-[58px] lg:flex lg:h-[calc(100dvh-58px)] lg:flex-col lg:justify-between">
+          {/* Top growing blue thread */}
+          <div className="flex flex-col items-center" aria-hidden="true">
+            <motion.span
+              style={{ scaleY: threadTop }}
+              className="h-14 w-px origin-top bg-brand md:h-20"
+            />
+            <span className="h-2.5 w-2.5 rounded-full bg-brand" />
+          </div>
+
+          {/* Center flanked cube -> 6-polycube radial tether explosion */}
+          <div className="mx-auto w-full max-w-[1280px] px-5 py-8 md:px-8 xl:px-10">
+            <div className="grid grid-cols-1 items-center gap-8 md:grid-cols-[1fr_auto_1fr] md:gap-10">
+              <motion.p
+                style={{ x: leftX, opacity: leftOpacity }}
+                className={cx("text-[18px] leading-[1.48] will-change-transform md:text-right md:text-[21px]", MUTED)}
+              >
+                Xolearn memetakan{" "}
+                <strong className={cx("font-semibold", INK)}>penguasaan konsep secara utuh</strong>{" "}
+                di seluruh level dan topik kurikulum
+              </motion.p>
+
+              <div className="relative mx-auto w-[280px] md:w-[340px]" aria-hidden="true">
+                <svg viewBox="0 0 380 210" className="h-auto w-full overflow-visible">
+                  {/* Solid 3x3x3 cube docking phase */}
+                  <motion.g
+                    style={{ scale: cubeScale, opacity: cubeOpacity, transformOrigin: "190px 104px" }}
+                  >
+                    <IsoCluster cx={190} cy={104} size={15} dark={isDark} accentCenter />
+                  </motion.g>
+
+                  {/* 6-polycube radial tether explosion (t14) */}
+                  <motion.g
+                    style={{
+                      opacity: explosionOpacity,
+                      scale: explosionSpread,
+                      transformOrigin: "190px 30px",
+                    }}
+                  >
+                    <circle cx="190" cy="30" r="4.5" fill="#0000FF" />
+                    {polyArc.map((p, idx) => {
+                      const tx = 190 + p.dx;
+                      const ty = 30 + p.dy;
+                      const mx1 = 190 + p.dx * 0.45;
+                      const my1 = 30 + p.dy * 0.45;
+                      const mx2 = 190 + p.dx * 0.72;
+                      const my2 = 30 + p.dy * 0.72;
+                      return (
+                        <g key={idx}>
+                          <line
+                            x1="190"
+                            y1="30"
+                            x2={tx}
+                            y2={ty}
+                            stroke="#0000FF"
+                            strokeWidth="1.2"
+                          />
+                          <circle cx={mx1} cy={my1} r="2" fill="#0000FF" />
+                          <circle cx={mx2} cy={my2} r="2" fill="#0000FF" />
+                          <IsoCube x={tx} y={ty + 8} size={11} dark={isDark} accent={idx === 2} />
+                          <IsoCube x={tx + 10} y={ty + 14} size={11} dark={isDark} />
+                        </g>
+                      );
+                    })}
+                  </motion.g>
+                </svg>
+              </div>
+
+              <motion.p
+                style={{ x: rightX, opacity: rightOpacity }}
+                className={cx("text-[18px] leading-[1.48] will-change-transform md:text-[21px]", MUTED)}
+              >
+                dan menautkan setiap kesalahan kembali ke{" "}
+                <strong className={cx("font-semibold", INK)}>prasyarat dan bukti jawaban</strong>{" "}
+                di baliknya.
+              </motion.p>
+            </div>
+          </div>
+
+          {/* Bottom growing blue thread bridging into Scene 3 */}
+          <div className="flex flex-col items-center" aria-hidden="true">
+            <motion.span
+              style={{ scaleY: threadBottom }}
+              className="h-14 w-px origin-top bg-brand md:h-20"
+            />
+          </div>
         </div>
-      </div>
-    </section>
+      </section>
+    </>
   );
 }
 
@@ -618,6 +810,11 @@ function LineageInspectorScene() {
   });
   const smooth = useSpring(scrollYProgress, SPRING_CFG);
 
+  // Sequenced architectural settle (t15 -> t16): kartu meluruskan sudut dulu, baru kolom kanan muncul
+  const cardRotateZ = useTransform(smooth, [0, 0.14], [-3.2, 0]);
+  const cardScale = useTransform(smooth, [0, 0.14], [0.96, 1]);
+  const sideOpacity = useTransform(smooth, [0.08, 0.2], [0.2, 1]);
+
   useMotionValueEvent(scrollYProgress, "change", (latest) => {
     if (typeof window !== "undefined" && window.innerWidth < 1024) return;
     const idx = Math.min(LINEAGE_STEPS.length - 1, Math.max(0, Math.floor(latest * LINEAGE_STEPS.length)));
@@ -627,7 +824,7 @@ function LineageInspectorScene() {
   const currentLineage = LINEAGE_STEPS[activeLineage] || LINEAGE_STEPS[0];
 
   return (
-    <section ref={containerRef} className={cx("relative border-b lg:h-[285vh]", HAIRLINE)}>
+    <section ref={containerRef} className={cx("relative border-b lg:h-[290vh]", HAIRLINE)}>
       <div className="lg:sticky lg:top-[58px] lg:flex lg:h-[calc(100dvh-58px)] lg:items-center">
         <div className="mx-auto w-full max-w-[1280px] px-5 py-16 md:px-8 lg:py-8 xl:px-10">
           <div className="flex flex-wrap items-end justify-between gap-4">
@@ -646,14 +843,17 @@ function LineageInspectorScene() {
                 punya alamat konsep<span className="text-brand">.</span>
               </span>
             </motion.h2>
-            <span className={cx("hidden font-mono text-[11.5px] lg:inline", MUTED)}>
+            <span className={cx("hidden font-mono text-[12px] lg:inline", MUTED)}>
               Gulir untuk menelusuri 1 → 5
             </span>
           </div>
 
           <div className="mt-8 grid grid-cols-1 items-start gap-8 lg:grid-cols-[1.45fr_0.55fr] lg:gap-10">
-            {/* Flat 0px Corner-Ticked Frame */}
-            <div className={cx("corner-ticks border bg-cell dark:bg-cell-dark", HAIRLINE)}>
+            {/* Elevated Corner-Ticked Inspector Frame with critically damped un-tilt */}
+            <motion.div
+              style={{ rotate: cardRotateZ, scale: cardScale }}
+              className={cx("corner-ticks border bg-surface will-change-transform dark:bg-surface-dark", HAIRLINE)}
+            >
               {/* Top breadcrumb + continuous scroll progress bar */}
               <div className={cx("relative border-b px-4 py-2.5 font-mono text-[11.5px]", HAIRLINE, MUTED)}>
                 <div className="flex items-center justify-between gap-3">
@@ -689,7 +889,7 @@ function LineageInspectorScene() {
                         {isActive ? (
                           <motion.span
                             layoutId="lineageActiveBg"
-                            transition={{ type: "spring", stiffness: 380, damping: 34 }}
+                            transition={{ duration: 0.26, ease: EASE_OUT }}
                             className="pointer-events-none absolute inset-0 border-l-2 border-l-brand bg-brand/[0.08] dark:bg-brand/20"
                             aria-hidden="true"
                           />
@@ -744,13 +944,13 @@ function LineageInspectorScene() {
                           INK
                         )}
                       >
-                        {currentLineage.bigNum}
+                        <RollingBigNumber value={currentLineage.bigNum} />
                       </div>
 
                       <div className={cx("mt-5 grid grid-cols-3 gap-x-4 gap-y-3 border-t pt-4", HAIRLINE)}>
                         {currentLineage.meta.map((m) => (
                           <div key={m.k} className="min-w-0">
-                            <div className={cx("font-mono text-[10px]", MUTED)}>{m.k}</div>
+                            <div className={cx("font-mono text-[11px]", MUTED)}>{m.k}</div>
                             <div className={cx("mt-0.5 truncate text-[12.5px] font-semibold", INK)}>
                               {m.v}
                             </div>
@@ -776,16 +976,16 @@ function LineageInspectorScene() {
                             {isHi ? (
                               <motion.span
                                 layoutId="evidenceActiveRow"
-                                transition={{ type: "spring", stiffness: 380, damping: 34 }}
+                                transition={{ duration: 0.24, ease: EASE_OUT }}
                                 className="pointer-events-none absolute inset-0 border-l-2 border-l-brand bg-brand/[0.08] dark:bg-brand/20"
                                 aria-hidden="true"
                               />
                             ) : null}
                             <span className="relative z-10 tabular-nums opacity-70">{row.id}</span>
-                            <span className="relative z-10 truncate font-sans text-[12px] font-medium">
+                            <span className="relative z-10 truncate font-sans text-[12.5px] font-medium">
                               {row.concept}
                             </span>
-                            <span className={cx("relative z-10 text-[10.5px] font-semibold", isHi ? "text-accent" : "")}>
+                            <span className={cx("relative z-10 text-[11px] font-semibold", isHi ? "text-accent" : "")}>
                               {row.result}
                             </span>
                             <span className="relative z-10 tabular-nums">{row.score}</span>
@@ -796,32 +996,34 @@ function LineageInspectorScene() {
                   </div>
                 </div>
               </div>
-            </div>
+            </motion.div>
 
-            {/* Right narration sidebar */}
-            <AnimatePresence mode="wait">
-              <motion.div
-                key={currentLineage.step}
-                initial={{ opacity: 0, y: 12 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -10 }}
-                transition={{ duration: 0.24, ease: EASE_OUT }}
-                className="flex flex-col gap-3 lg:pt-4"
-              >
-                <span className="font-mono text-[13px] font-semibold text-accent">
-                  {currentLineage.step} / {LINEAGE_STEPS.length}
-                </span>
-                <h3 className={cx("font-display text-[22px] font-semibold leading-snug", INK)}>
-                  {currentLineage.narrativeTitle}
-                </h3>
-                <p className={cx("text-[14.5px] leading-relaxed", MUTED)}>
-                  {currentLineage.narrativeBody}
-                </p>
-                <div className={cx("mt-3 border-t pt-4 font-mono text-[11.5px]", HAIRLINE, MUTED)}>
-                  Ilustrasi alur pelacakan konsep dari hasil asesmen Xolearn.
-                </div>
-              </motion.div>
-            </AnimatePresence>
+            {/* Right narration sidebar (sequenced fade after card settles) */}
+            <motion.div style={{ opacity: sideOpacity }}>
+              <AnimatePresence mode="wait">
+                <motion.div
+                  key={currentLineage.step}
+                  initial={{ opacity: 0, y: 10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -8 }}
+                  transition={{ duration: 0.24, ease: EASE_OUT }}
+                  className="flex flex-col gap-3 lg:pt-4"
+                >
+                  <span className="font-mono text-[13px] font-semibold text-accent">
+                    {currentLineage.step} / {LINEAGE_STEPS.length}
+                  </span>
+                  <h3 className={cx("font-display text-[22px] font-semibold leading-snug", INK)}>
+                    {currentLineage.narrativeTitle}
+                  </h3>
+                  <p className={cx("text-[14.5px] leading-relaxed", MUTED)}>
+                    {currentLineage.narrativeBody}
+                  </p>
+                  <div className={cx("mt-3 border-t pt-4 font-mono text-[12px]", HAIRLINE, MUTED)}>
+                    Ilustrasi alur pelacakan konsep dari hasil asesmen Xolearn.
+                  </div>
+                </motion.div>
+              </AnimatePresence>
+            </motion.div>
           </div>
         </div>
       </div>
@@ -835,15 +1037,33 @@ function LineageInspectorScene() {
 function LivingGraphScene({ isDark }) {
   const containerRef = useRef(null);
   const [activeGraphStage, setActiveGraphStage] = useState(0);
+  const [hudIdx, setHudIdx] = useState(0);
   const { scrollYProgress } = useScroll({
     target: containerRef,
     offset: ["start start", "end end"],
   });
   const smooth = useSpring(scrollYProgress, SPRING_CFG);
 
+  // Autonomous live telemetry cycle saat scroll berhenti (ala COUPA -> SVB -> STRIPE t25-t27)
+  useEffect(() => {
+    const id = window.setInterval(() => {
+      setHudIdx((prev) => (prev + 1) % 3);
+    }, 3200);
+    return () => window.clearInterval(id);
+  }, []);
+
+  const HUD_NODES = [
+    { sat: 0, tag: "HTML · 12 SOAL · LIVE" },
+    { sat: 2, tag: "DOM · 14 SOAL · LIVE" },
+    { sat: 3, tag: "SCOPE · AKAR GAP" },
+  ];
+  const currentHud = HUD_NODES[hudIdx];
+  const hudSat = GRAPH_SATELLITES[currentHud.sat];
+
   // Headline convergence on entry (frame_05 -> frame_06)
-  const headLeftX = useTransform(smooth, [0, 0.16], [-38, 0]);
-  const headRightX = useTransform(smooth, [0, 0.16], [42, 0]);
+  const headLeftX = useTransform(smooth, [0, 0.16], [-32, 0]);
+  const headRightX = useTransform(smooth, [0, 0.16], [36, 0]);
+  const stemScale = useTransform(smooth, [0, 0.14], [1, 0]);
 
   useMotionValueEvent(scrollYProgress, "change", (latest) => {
     if (typeof window !== "undefined" && window.innerWidth < 1024) return;
@@ -861,7 +1081,7 @@ function LivingGraphScene({ isDark }) {
     >
       <div className="lg:sticky lg:top-[58px] lg:flex lg:h-[calc(100dvh-58px)] lg:items-center">
         <div className="mx-auto w-full max-w-[1280px] px-5 py-16 md:px-8 lg:py-8 xl:px-10">
-          {/* Converging staggered headline + callout */}
+          {/* Converging staggered headline + retracting vertical thread -> dot */}
           <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[1.25fr_0.75fr]">
             <h2
               className={cx(
@@ -873,7 +1093,15 @@ function LivingGraphScene({ isDark }) {
                 Xolearn mulai
               </motion.span>
               <motion.span style={{ x: headRightX }} className="block will-change-transform md:pl-[10%]">
-                saat nilai akhir berhenti<span className="text-brand">.</span>
+                saat nilai akhir berhenti
+                <span className="relative inline-block text-brand">
+                  .
+                  <motion.span
+                    style={{ scaleY: stemScale }}
+                    className="pointer-events-none absolute bottom-[0.38em] left-1/2 hidden h-20 w-px -translate-x-1/2 origin-bottom bg-brand lg:block"
+                    aria-hidden="true"
+                  />
+                </span>
               </motion.span>
             </h2>
             <p className={cx("border-l-2 border-brand pl-4 text-[14.5px] leading-relaxed lg:mt-1", MUTED)}>
@@ -883,10 +1111,10 @@ function LivingGraphScene({ isDark }) {
 
           {/* Radial Concept Graph + Corner-Ticked App Capture */}
           <div className="mt-8 grid grid-cols-1 items-center gap-6 lg:grid-cols-[1.05fr_0.95fr] lg:gap-8">
-            <div className={cx("relative border bg-canvas p-4 dark:bg-canvas-dark md:p-5", HAIRLINE)}>
+            <div className={cx("relative border bg-surface p-4 dark:bg-surface-dark md:p-5", HAIRLINE)}>
               <span
                 className={cx(
-                  "pointer-events-none absolute left-2 top-1/2 hidden -translate-y-1/2 -rotate-90 font-mono text-[10px] tracking-[0.12em] md:block",
+                  "pointer-events-none absolute left-2 top-1/2 hidden -translate-y-1/2 -rotate-90 font-mono text-[10.5px] tracking-[0.12em] md:block",
                   MUTED
                 )}
                 aria-hidden="true"
@@ -900,6 +1128,32 @@ function LivingGraphScene({ isDark }) {
                 role="img"
                 aria-label="Graf konsep kurikulum yang terhubung ke inti prasyarat"
               >
+                {/* Cross-cluster prerequisite edges (illuminate at stages 3-4) */}
+                <motion.line
+                  x1={GRAPH_SATELLITES[0].x}
+                  y1={GRAPH_SATELLITES[0].y}
+                  x2={GRAPH_SATELLITES[2].x}
+                  y2={GRAPH_SATELLITES[2].y}
+                  stroke="#0000FF"
+                  strokeWidth="1"
+                  strokeDasharray="3 3"
+                  initial={false}
+                  animate={{ opacity: activeGraphStage >= 3 ? 0.65 : 0 }}
+                  transition={{ duration: 0.35, ease: EASE_OUT }}
+                />
+                <motion.line
+                  x1={GRAPH_SATELLITES[3].x}
+                  y1={GRAPH_SATELLITES[3].y}
+                  x2={GRAPH_SATELLITES[5].x}
+                  y2={GRAPH_SATELLITES[5].y}
+                  stroke="#0000FF"
+                  strokeWidth="1"
+                  strokeDasharray="3 3"
+                  initial={false}
+                  animate={{ opacity: activeGraphStage >= 3 ? 0.65 : 0 }}
+                  transition={{ duration: 0.35, ease: EASE_OUT }}
+                />
+
                 {GRAPH_SATELLITES.map((sat) => {
                   const isLit = currentStage.activeNodes.includes(sat.id);
                   const mx = (310 + sat.x) / 2;
@@ -943,11 +1197,11 @@ function LivingGraphScene({ isDark }) {
                         style={{
                           fill: isLit
                             ? isDark
-                              ? "#E2E0D9"
-                              : "#1E1D1C"
+                              ? "#E6E4DD"
+                              : "#1C1B1A"
                             : isDark
-                            ? "#9F9C95"
-                            : "#6A6966",
+                            ? "#A6A39B"
+                            : "#585753",
                         }}
                       >
                         {sat.label}
@@ -956,6 +1210,30 @@ function LivingGraphScene({ isDark }) {
                   );
                 })}
                 <IsoCluster cx={310} cy={170} size={15} dark={isDark} accentCenter />
+
+                {/* Autonomous live HUD telemetry pill cycling across active nodes */}
+                <g
+                  transform={`translate(${hudSat.x > 310 ? hudSat.x - 156 : hudSat.x - 16}, ${Math.max(8, hudSat.y - 42)})`}
+                  style={{ transition: "transform 450ms cubic-bezier(0.22, 1, 0.36, 1)" }}
+                >
+                  <rect
+                    width="152"
+                    height="21"
+                    rx="2"
+                    fill={isDark ? "#232321" : "#EFEEEA"}
+                    stroke="#0000FF"
+                    strokeWidth="0.9"
+                  />
+                  <rect x="7" y="7.5" width="5.5" height="5.5" fill="#0000FF" />
+                  <text
+                    x="18"
+                    y="14"
+                    className="font-mono text-[9.5px] font-semibold"
+                    fill={isDark ? "#E6E4DD" : "#1C1B1A"}
+                  >
+                    {currentHud.tag}
+                  </text>
+                </g>
               </svg>
             </div>
 
@@ -1049,17 +1327,25 @@ function LivingGraphScene({ isDark }) {
 }
 
 /* ════════════════════════════════════════════════════════════
-   SCENE 5 — BLUE THREAD BRIDGE -> DARK SPINE (frame_07–09)
+   SCENE 5 — ELASTIC BEZIER LIGHT→DARK CURTAIN + DARK SPINE (t33–t47)
    ════════════════════════════════════════════════════════════ */
-function DarkSpineScene() {
-  const bridgeRef = useRef(null);
-  const spineRef = useRef(null);
-
+function DarkSpineScene({ bridgeRef, spineRef }) {
   const { scrollYProgress: bridgeProgress } = useScroll({
     target: bridgeRef,
-    offset: ["start end", "end center"],
+    offset: ["start end", "end start"],
   });
-  const bridgeScale = useSpring(bridgeProgress, SPRING_CFG);
+  const bridgeSmooth = useSpring(bridgeProgress, SPRING_CFG);
+  const bridgeScale = useTransform(bridgeSmooth, [0.05, 0.72], [0.08, 1]);
+  const ringScale = useTransform(bridgeSmooth, [0.25, 0.85], [0.4, 1.85]);
+  const ringOpacity = useTransform(bridgeSmooth, [0.25, 0.55, 0.88], [0, 0.28, 0]);
+
+  // Kurva SVG Bezier elastis: cekung ke bawah (ditekan titik #0000FF) -> kubah ke atas -> datar
+  const curtainPath = useTransform(bridgeSmooth, (v) => {
+    const t = Math.max(0, Math.min(1, (v - 0.15) / 0.65));
+    const edgeY = 92 * (1 - t);
+    const ctrlY = t < 0.5 ? 148 - t * 280 : Math.max(0, 8 * (1 - (t - 0.5) * 2));
+    return `M 0 ${edgeY.toFixed(1)} Q 720 ${ctrlY.toFixed(1)} 1440 ${edgeY.toFixed(1)} L 1440 160 L 0 160 Z`;
+  });
 
   const { scrollYProgress: spineProgress } = useScroll({
     target: spineRef,
@@ -1069,21 +1355,43 @@ function DarkSpineScene() {
 
   return (
     <>
-      {/* Minimal Scroll Bridge with Growing #0000FF Vertical Thread (frame_07) */}
+      {/* Empty Breathing Corridor + Elastic Bezier Light-to-Dark Horizon Curtain (t33 -> t34) */}
       <div
         ref={bridgeRef}
-        className="flex h-[34vh] min-h-[200px] flex-col items-center justify-center bg-canvas dark:bg-canvas-dark"
+        className="relative flex h-[52vh] min-h-[300px] flex-col items-center justify-between overflow-hidden bg-canvas dark:bg-canvas-dark"
         aria-hidden="true"
       >
-        <motion.span
-          style={{ scaleY: bridgeScale }}
-          className="h-28 w-px origin-top bg-brand md:h-40"
-        />
-        <span className="h-2.5 w-2.5 rounded-full bg-brand" />
+        {/* Growing #0000FF thread + bullseye concentric rings */}
+        <div className="relative z-10 flex flex-col items-center pt-6">
+          <motion.span
+            style={{ scaleY: bridgeScale }}
+            className="h-36 w-px origin-top bg-brand md:h-48"
+          />
+          <div className="relative flex items-center justify-center">
+            <motion.span
+              style={{ scale: ringScale, opacity: ringOpacity }}
+              className="pointer-events-none absolute h-28 w-28 rounded-full border border-ink-dark/35"
+            />
+            <motion.span
+              style={{ scale: ringScale, opacity: ringOpacity }}
+              className="pointer-events-none absolute h-52 w-52 rounded-full border border-ink-dark/20"
+            />
+            <span className="relative h-3 w-3 rounded-full bg-brand" />
+          </div>
+        </div>
+
+        {/* Elastic SVG Bezier Horizon Membrane */}
+        <svg
+          viewBox="0 0 1440 160"
+          preserveAspectRatio="none"
+          className="pointer-events-none block h-28 w-full md:h-36"
+        >
+          <motion.path d={curtainPath} fill="#191918" />
+        </svg>
       </div>
 
       {/* Deep Matte Charcoal Architectural Band (frame_08 & frame_09) */}
-      <section ref={spineRef} className="band-dark border-t border-hairline-dark">
+      <section ref={spineRef} className="band-dark relative">
         <div className="mx-auto max-w-[1280px] px-5 py-20 md:px-8 md:py-28 xl:px-10">
           <div className="grid grid-cols-1 gap-6 md:grid-cols-[0.4fr_0.6fr] md:items-end">
             <span className="font-mono text-[12px] font-semibold text-accent">
@@ -1267,61 +1575,119 @@ function DarkSpineScene() {
 }
 
 /* ════════════════════════════════════════════════════════════
-   SCENE 6 — EXPANDING #0000FF CIRCLE FINALE (frame_10)
+   SCENE 6 — #0000FF RADIAL PORTAL + SINGLE-AXIS ARCHITECTURAL UNFOLD (t48–t50)
    ════════════════════════════════════════════════════════════ */
-function ClosingArcScene({ navigate }) {
-  const ref = useRef(null);
+function ClosingArcScene({ closingRef, navigate }) {
   const { scrollYProgress } = useScroll({
-    target: ref,
+    target: closingRef,
     offset: ["start end", "end end"],
   });
   const smooth = useSpring(scrollYProgress, SPRING_CFG);
-  const circleScale = useTransform(smooth, [0.05, 0.9], [0.35, 1.28]);
-  const circleY = useTransform(smooth, [0.05, 0.9], [-90, 0]);
-  const textY = useTransform(smooth, [0.15, 0.75], [32, 0]);
-  const textOpacity = useTransform(smooth, [0.15, 0.6], [0.25, 1]);
+  const portalScale = useTransform(smooth, [0.05, 0.85], [0.18, 2.35]);
 
   return (
     <section
-      ref={ref}
+      ref={closingRef}
       className="band-dark relative overflow-hidden border-t border-hairline-dark"
     >
+      {/* Expanding #0000FF radial portal flooding the closing canvas */}
       <motion.div
-        style={{ scale: circleScale, y: circleY }}
-        className="pointer-events-none absolute left-1/2 top-0 h-[540px] w-[540px] -translate-x-1/2 -translate-y-[52%] rounded-full bg-brand will-change-transform md:h-[720px] md:w-[720px]"
+        style={{ scale: portalScale }}
+        className="pointer-events-none absolute left-1/2 top-0 h-[560px] w-[560px] -translate-x-1/2 -translate-y-[38%] rounded-full bg-brand will-change-transform md:h-[780px] md:w-[780px]"
         aria-hidden="true"
       />
 
-      <motion.div
-        style={{ y: textY, opacity: textOpacity }}
-        className="relative mx-auto max-w-[1280px] px-5 py-28 text-center will-change-transform md:px-8 md:py-36 xl:px-10"
-      >
-        <span className="font-mono text-[12px] font-semibold text-white/90">
+      <div className="relative mx-auto max-w-[1280px] px-5 py-28 text-center md:px-8 md:py-36 xl:px-10">
+        <motion.span
+          initial={{ opacity: 0, y: 12 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, amount: 0.45 }}
+          transition={{ duration: 0.45, ease: EASE_OUT }}
+          className="inline-block font-mono text-[12px] font-semibold tracking-[0.06em] text-white/90"
+        >
           MULAI DIAGNOSIS PERTAMA
-        </span>
-        <h2 className="mx-auto mt-5 max-w-3xl font-display text-[clamp(2rem,4.5vw,3.5rem)] font-medium leading-[1.04] text-white">
-          Buat akun, kerjakan satu asesmen, dan lihat peta kesenjangan Anda.
+        </motion.span>
+
+        {/* Masked horizontal clip baseline reveal (ala w4b_04 -> w4b_05) */}
+        <h2 className="mx-auto mt-5 max-w-3xl font-display text-[clamp(2rem,4.5vw,3.55rem)] font-medium leading-[1.04] text-white">
+          <span className="block overflow-hidden pb-1">
+            <motion.span
+              initial={{ y: "100%" }}
+              whileInView={{ y: "0%" }}
+              viewport={{ once: true, amount: 0.45 }}
+              transition={{ duration: 0.55, delay: 0.08, ease: EASE_OUT }}
+              className="block will-change-transform"
+            >
+              Telusuri setiap konsep
+            </motion.span>
+          </span>
+          <span className="block overflow-hidden pb-1">
+            <motion.span
+              initial={{ y: "100%" }}
+              whileInView={{ y: "0%" }}
+              viewport={{ once: true, amount: 0.45 }}
+              transition={{ duration: 0.55, delay: 0.18, ease: EASE_OUT }}
+              className="block will-change-transform"
+            >
+              sampai ke akarnya.
+            </motion.span>
+          </span>
         </h2>
-        <p className="mx-auto mt-5 max-w-xl text-[15px] leading-relaxed text-ink-dark/85">
-          Tidak perlu menyiapkan apa pun. Hasil penilaian langsung memetakan konsep yang perlu diperkuat.
-        </p>
-        <div className="mt-9 flex flex-wrap items-center justify-center gap-3">
-          <PrimaryButton
-            size="lg"
-            onClick={() => navigate("/register")}
-            iconRight={<IconArrowRight size={16} />}
+
+        {/* Architectural Single-Axis Unfold: hairline X -> bracket box Y -> CTA content (w4b_05 -> w4b_10) */}
+        <div className="mx-auto mt-9 max-w-lg">
+          <motion.div
+            initial={{ scaleX: 0, opacity: 0.6 }}
+            whileInView={{ scaleX: 1, opacity: 1 }}
+            viewport={{ once: true, amount: 0.4 }}
+            transition={{ duration: 0.45, delay: 0.28, ease: EASE_OUT }}
+            className="mx-auto h-px w-full origin-center bg-white/80"
+            aria-hidden="true"
+          />
+
+          <motion.div
+            initial={{ scaleY: 0, opacity: 0 }}
+            whileInView={{ scaleY: 1, opacity: 1 }}
+            viewport={{ once: true, amount: 0.4 }}
+            transition={{ duration: 0.42, delay: 0.52, ease: EASE_OUT }}
+            className="origin-top border border-t-0 border-white/45 bg-black/15 p-3 backdrop-blur-[2px]"
           >
-            Buat Akun Gratis
-          </PrimaryButton>
-          <button
-            type="button"
-            onClick={() => navigate("/login")}
-            className="inline-flex min-h-[50px] items-center justify-center rounded-[3px] border border-ink-dark/40 bg-canvas-dark/75 px-6 text-[14.5px] font-semibold text-ink-dark transition-colors hover:border-ink-dark hover:bg-canvas-dark"
-          >
-            Masuk ke Akun
-          </button>
+            <motion.div
+              initial={{ opacity: 0 }}
+              whileInView={{ opacity: 1 }}
+              viewport={{ once: true, amount: 0.4 }}
+              transition={{ duration: 0.35, delay: 0.78, ease: EASE_OUT }}
+              className="flex flex-col items-stretch justify-center gap-2.5 sm:flex-row sm:items-center"
+            >
+              <button
+                type="button"
+                onClick={() => navigate("/register")}
+                className="inline-flex min-h-[48px] flex-1 items-center justify-center gap-2 rounded-[2px] bg-white px-6 text-[14.5px] font-semibold text-brand transition-colors hover:bg-white/90"
+              >
+                <span>Buat Akun Gratis</span>
+                <IconArrowRight size={16} />
+              </button>
+              <button
+                type="button"
+                onClick={() => navigate("/login")}
+                className="inline-flex min-h-[48px] items-center justify-center rounded-[2px] border border-white/50 bg-transparent px-6 text-[14.5px] font-semibold text-white transition-colors hover:border-white hover:bg-white/10"
+              >
+                Masuk
+              </button>
+            </motion.div>
+          </motion.div>
         </div>
-      </motion.div>
+
+        <motion.p
+          initial={{ opacity: 0, y: 8 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, amount: 0.4 }}
+          transition={{ duration: 0.45, delay: 0.9, ease: EASE_OUT }}
+          className="mx-auto mt-6 max-w-md font-mono text-[12px] leading-relaxed text-white/85"
+        >
+          Gratis untuk mulai · Peta kesenjangan langsung terbentuk setelah asesmen pertama.
+        </motion.p>
+      </div>
     </section>
   );
 }
@@ -1330,7 +1696,58 @@ export default function HomePage() {
   const { user, isAuthenticated } = useAuth();
   const { isDark } = useTheme();
   const { navigate } = useRouter();
+  const { setNavbarState, resetNavbarState } = useNavbarControl();
+  const bridgeRef = useRef(null);
+  const spineRef = useRef(null);
+  const closingRef = useRef(null);
   const isAdmin = Array.isArray(user?.roles) && user.roles.includes("ADMIN");
+
+  // Navbar Politeness: sembunyikan otomatis di transisi tirai gelap & portal penutup,
+  // dan adaptasi ke tone gelap selama berada di DarkSpineScene (ala Sums Lab t34–t50)
+  useEffect(() => {
+    if (isAuthenticated) {
+      resetNavbarState();
+      return undefined;
+    }
+
+    let rafId = 0;
+    const syncNavbar = () => {
+      rafId = 0;
+      const bridgeEl = bridgeRef.current;
+      const spineEl = spineRef.current;
+      const closingEl = closingRef.current;
+      if (!bridgeEl || !spineEl || !closingEl) return;
+
+      const vh = window.innerHeight || 800;
+      const bridgeRect = bridgeEl.getBoundingClientRect();
+      const spineRect = spineEl.getBoundingClientRect();
+      const closingRect = closingEl.getBoundingClientRect();
+
+      if (closingRect.top < vh * 0.48) {
+        setNavbarState({ hidden: true, tone: "dark" });
+      } else if (bridgeRect.top < 110 && spineRect.top > 56) {
+        setNavbarState({ hidden: true, tone: "auto" });
+      } else if (spineRect.top <= 58) {
+        setNavbarState({ hidden: false, tone: "dark" });
+      } else {
+        setNavbarState({ hidden: false, tone: "auto" });
+      }
+    };
+
+    const onScroll = () => {
+      if (!rafId) rafId = window.requestAnimationFrame(syncNavbar);
+    };
+
+    syncNavbar();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onScroll, { passive: true });
+    return () => {
+      if (rafId) window.cancelAnimationFrame(rafId);
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onScroll);
+      resetNavbarState();
+    };
+  }, [isAuthenticated, setNavbarState, resetNavbarState]);
 
   if (isAuthenticated) {
     const quickLinks = isAdmin
@@ -1442,7 +1859,7 @@ export default function HomePage() {
                 key={item.to}
                 to={item.to}
                 className={cx(
-                  "group flex min-h-[132px] flex-col justify-between gap-4 border-r border-t bg-cell p-6 transition-colors hover:bg-canvas dark:bg-cell-dark dark:hover:bg-canvas-dark",
+                  "group flex min-h-[132px] flex-col justify-between gap-4 border-r border-t bg-surface p-6 transition-colors hover:bg-cell dark:bg-surface-dark dark:hover:bg-cell-dark",
                   HAIRLINE
                 )}
               >
@@ -1473,8 +1890,8 @@ export default function HomePage() {
       <CubeNarrativeScene isDark={isDark} />
       <LineageInspectorScene />
       <LivingGraphScene isDark={isDark} />
-      <DarkSpineScene />
-      <ClosingArcScene navigate={navigate} />
+      <DarkSpineScene bridgeRef={bridgeRef} spineRef={spineRef} />
+      <ClosingArcScene closingRef={closingRef} navigate={navigate} />
     </div>
   );
 }

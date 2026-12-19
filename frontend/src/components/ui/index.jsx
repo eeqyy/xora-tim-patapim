@@ -80,34 +80,41 @@ export function DisplayHeading({ as: Tag = "h1", className = "", children, ...re
 /* ------------------------------------------------------------
    SectionHeader — pemisah garis horizontal + nomor bagian
    ------------------------------------------------------------ */
-export function SectionHeader({ index, title, meta, id, sticky = true, className = "" }) {
+export function SectionHeader({
+  index,
+  title,
+  description,
+  meta,
+  id,
+  sticky = false,
+  className = "",
+}) {
   return (
     <div
       className={cx(
-        "border-t",
-        RULE,
+        "border-t-2 border-ink/15 dark:border-ink-dark/15",
         sticky
-          ? "sticky top-[var(--header-h,58px)] z-30 bg-canvas dark:bg-canvas-dark mt-14 mb-8 py-3 md:mt-20 md:mb-10"
-          : "mt-14 mb-8 pt-6 md:mt-20 md:mb-10 md:pt-7",
+          ? "sticky top-[var(--header-h,58px)] z-30 border-b border-hairline/80 bg-canvas/95 backdrop-blur-sm dark:border-hairline-dark dark:bg-canvas-dark/95 mt-10 mb-5 py-3.5 md:mt-14 md:mb-6"
+          : "mt-10 mb-5 pt-5 md:mt-14 md:mb-6 md:pt-6",
         className
       )}
     >
       <div
         className={cx(
           "flex items-baseline justify-between gap-x-6",
-          sticky ? "flex-nowrap" : "flex-wrap gap-y-1"
+          sticky ? "flex-nowrap" : "flex-wrap gap-y-1.5"
         )}
       >
         <div className="flex min-w-0 items-baseline gap-3">
           {index ? (
-            <span className="font-mono text-[13px] font-semibold tabular-nums text-accent">
+            <span className="inline-flex shrink-0 items-center rounded-[2px] bg-brand-soft px-1.5 py-0.5 font-mono text-[12px] font-semibold tabular-nums text-accent">
               {String(index).padStart(2, "0")}
             </span>
           ) : null}
           <h2
             id={id}
             className={cx(
-              "min-w-0 scroll-mt-[calc(var(--header-h,58px)+16px)] text-[16px] font-semibold",
+              "min-w-0 scroll-mt-[calc(var(--header-h,58px)+16px)] font-display text-[19px] font-semibold tracking-[-0.015em] md:text-[21px]",
               sticky && "truncate",
               INK
             )}
@@ -121,6 +128,9 @@ export function SectionHeader({ index, title, meta, id, sticky = true, className
           </MicroMeta>
         ) : null}
       </div>
+      {description ? (
+        <p className={cx("mt-2 max-w-3xl text-[14px] leading-relaxed", MUTED)}>{description}</p>
+      ) : null}
     </div>
   );
 }
@@ -128,7 +138,7 @@ export function SectionHeader({ index, title, meta, id, sticky = true, className
 /* Lede — paragraf penjelas di bawah judul section. */
 export function SectionLede({ className = "", children }) {
   return (
-    <p className={cx("mt-4 mb-8 max-w-3xl text-[13px] leading-relaxed", MUTED, className)}>
+    <p className={cx("-mt-2 mb-6 max-w-3xl text-[14px] leading-relaxed", MUTED, className)}>
       {children}
     </p>
   );
@@ -184,21 +194,20 @@ export function MetricCell({ label, value, hint, className = "" }) {
   return (
     <div
       className={cx(
-        "flex min-h-[104px] min-w-0 flex-col justify-between gap-3 border-t pt-5",
-        HAIRLINE,
+        "flex min-h-[104px] min-w-0 flex-col justify-between gap-2.5 rounded-[4px] border border-hairline bg-surface p-4 md:p-5 dark:border-hairline-dark dark:bg-surface-dark",
         className
       )}
     >
-      <MicroMeta>{label}</MicroMeta>
+      <MicroMeta className="font-mono text-[11.5px] tracking-[0.02em]">{label}</MicroMeta>
       <span
         className={cx(
-          "text-4xl font-semibold leading-none tracking-[-0.02em] tabular-nums md:text-5xl",
+          "font-display text-3xl font-semibold leading-none tracking-[-0.025em] tabular-nums md:text-[34px]",
           INK
         )}
       >
         {value}
       </span>
-      {hint ? <span className={cx("text-[12px] leading-snug", MUTED)}>{hint}</span> : null}
+      {hint ? <span className={cx("text-[12.5px] leading-snug", MUTED)}>{hint}</span> : null}
     </div>
   );
 }
@@ -311,17 +320,17 @@ export function ChecklistRow({ marker, title, description, children, className =
    Kelas bidang formulir & tabel (dipakai lintas halaman)
    ------------------------------------------------------------ */
 export const INPUT_CLASS =
-  "block w-full min-h-[44px] rounded-[3px] border border-hairline bg-cell px-3.5 py-2 text-[14px] text-ink placeholder:text-muted outline-2 outline-transparent -outline-offset-[3px] focus:border-accent focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-50 dark:border-hairline-dark dark:bg-cell-dark dark:text-ink-dark dark:placeholder:text-muted-dark";
+  "block w-full min-h-[44px] rounded-[4px] border border-hairline bg-surface px-3.5 py-2 text-[14px] text-ink placeholder:text-muted outline-2 outline-transparent -outline-offset-[3px] focus:border-accent focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-50 dark:border-hairline-dark dark:bg-surface-dark dark:text-ink-dark dark:placeholder:text-muted-dark";
 
 export const TH_CLASS = cx(
-  "border-b px-3 py-3 text-left text-[12px] font-semibold tabular-nums align-bottom",
+  "border-b bg-cell px-3.5 py-3 text-left font-mono text-[11.5px] font-semibold uppercase tracking-[0.04em] tabular-nums align-bottom dark:bg-cell-dark",
   HAIRLINE,
   MUTED
 );
 
-export const TD_CLASS = cx("border-b px-3 py-4 align-top text-[13px]", HAIRLINE, INK);
+export const TD_CLASS = cx("border-b px-3.5 py-3.5 align-top text-[13.5px]", HAIRLINE, INK);
 
-export const TABLE_CLASS = "w-full border-collapse text-left";
+export const TABLE_CLASS = "w-full border-collapse text-left bg-surface dark:bg-surface-dark";
 
 /* ------------------------------------------------------------
    Field — pembungkus label + kontrol + hint/error

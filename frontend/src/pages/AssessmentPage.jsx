@@ -629,63 +629,62 @@ export default function AssessmentPage({
 
         {submitError && <Alert tone="error">{submitError}</Alert>}
 
-        {/* Questions Grid Overview */}
-        <div className={cx("mt-12 flex items-center justify-between gap-3 border-t pt-6", HAIRLINE)}>
-          <h3 className={cx("text-[15px] font-bold", INK)}>
-            Daftar Soal &amp; Jawaban Anda:
-          </h3>
-          <MicroMeta>{questions.length} soal</MicroMeta>
-        </div>
+        {/* Compact Scannable Review Tile Grid */}
+        <GlassPanel variant="elevated" className="mt-8 p-5 md:p-6">
+          <div className={cx("mb-4 flex items-center justify-between gap-3 border-b pb-3", HAIRLINE)}>
+            <h3 className={cx("font-display text-[16px] font-semibold", INK)}>
+              Ringkasan Soal &amp; Jawaban Anda
+            </h3>
+            <MicroMeta className="font-mono">{questions.length} soal · klik untuk ubah</MicroMeta>
+          </div>
 
-        <Grid cols={3}>
-          {questions.map((q, idx) => {
-            const ans = answers[q.id];
-            const isAnswered = ans && typeof ans === "object" ? Object.keys(ans).length > 0 : Boolean(ans);
-            let answerDisplay = "Belum dijawab";
+          <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4 md:grid-cols-5">
+            {questions.map((q, idx) => {
+              const ans = answers[q.id];
+              const isAnswered = ans && typeof ans === "object" ? Object.keys(ans).length > 0 : Boolean(ans);
+              let answerDisplay = "Kosong";
 
-            if (isAnswered) {
-              if (q.type === "DRAG_DROP") {
-                answerDisplay = `${Object.keys(ans).length} item terpasang`;
-              } else {
-                answerDisplay = `Pilihan: ${ans}`;
+              if (isAnswered) {
+                if (q.type === "DRAG_DROP") {
+                  answerDisplay = `${Object.keys(ans).length} pasang`;
+                } else {
+                  answerDisplay = `Opsi ${ans}`;
+                }
               }
-            }
 
-            return (
-              <GridCell
-                key={q.id}
-                className="flex cursor-pointer flex-col gap-3 hover:bg-cell dark:hover:bg-cell-dark"
-                onClick={() => handleJumpToQuestion(idx)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter" || e.key === " ") {
-                    e.preventDefault();
-                    handleJumpToQuestion(idx);
-                  }
-                }}
-                role="button"
-                tabIndex={0}
-                title="Klik untuk membuka soal ini"
-              >
-                <div className="flex items-start justify-between gap-3">
-                  <span className="tabular-nums text-[13px] font-bold text-accent">
-                    Soal #{idx + 1}
+              return (
+                <button
+                  key={q.id}
+                  type="button"
+                  onClick={() => handleJumpToQuestion(idx)}
+                  className={cx(
+                    "flex flex-col items-start gap-1 rounded-[3px] border p-3 text-left transition-colors",
+                    isAnswered
+                      ? "border-positive/35 bg-positive-soft/35 hover:border-positive-strong"
+                      : "border-warning-strong/40 bg-warning-soft/35 hover:border-warning-strong"
+                  )}
+                  title={`Buka Soal #${idx + 1}`}
+                >
+                  <div className="flex w-full items-center justify-between gap-2">
+                    <span className="font-mono text-[12px] font-semibold tabular-nums text-accent">
+                      #{idx + 1}
+                    </span>
+                    <span
+                      className={cx(
+                        "h-2 w-2 rounded-full",
+                        isAnswered ? "bg-positive-strong" : "bg-warning-strong"
+                      )}
+                      aria-hidden="true"
+                    />
+                  </div>
+                  <span className={cx("truncate text-[13px] font-semibold", INK)}>
+                    {answerDisplay}
                   </span>
-                  <StatusBadge
-                    variant={isAnswered ? "success" : "neutral"}
-                    label={isAnswered ? "Terjawab" : "Kosong"}
-                    dot={isAnswered}
-                  />
-                </div>
-                <p className={cx("text-[13px] leading-relaxed", INK)}>
-                  <strong>Jawaban:</strong> {answerDisplay}
-                </p>
-                <span className="mt-auto text-right text-[12px] font-bold text-accent">
-                  Buka Soal →
-                </span>
-              </GridCell>
-            );
-          })}
-        </Grid>
+                </button>
+              );
+            })}
+          </div>
+        </GlassPanel>
 
         {/* Review Bottom Actions */}
         <GlassPanel
@@ -828,9 +827,9 @@ export default function AssessmentPage({
         <ProgressBar value={progressPercent} showPercent={false} className="mt-3" />
       </GlassPanel>
 
-      <div className="mt-8 grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_300px]">
-        {/* Main Question Card */}
-        <GlassPanel className="flex flex-col gap-5">
+      <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_300px]">
+        {/* Main Question Card (Elevated surface agar fokus utama langsung jelas) */}
+        <GlassPanel variant="elevated" className="flex flex-col gap-5 p-5 md:p-7">
           <div className="flex flex-wrap items-center gap-2">
             <StatusBadge variant="primary" label={`Soal #${currentIndex + 1}`} />
             <StatusBadge variant="neutral" label={`${currentQ.points} Poin`} />
@@ -843,7 +842,7 @@ export default function AssessmentPage({
 
           {/* Multiple Choice Options */}
           {currentQ.type === "MULTIPLE_CHOICE" && Array.isArray(currentQ.options) && (
-            <div className="flex flex-col gap-2">
+            <div className="flex flex-col gap-2.5">
               {currentQ.options.map((optText, optIdx) => {
                 const letter = String.fromCharCode(65 + optIdx);
                 const isSelected = selectedChoice === letter;
@@ -851,10 +850,10 @@ export default function AssessmentPage({
                   <div
                     key={letter}
                     className={cx(
-                      "flex min-h-[44px] w-full cursor-pointer items-center gap-3 rounded-[3px] border px-4 py-3 transition-colors",
+                      "flex min-h-[48px] w-full cursor-pointer items-center gap-3 rounded-[4px] border px-4 py-3 transition-colors",
                       isSelected
-                        ? "border-brand text-accent"
-                        : "border-hairline text-ink hover:bg-cell dark:border-hairline-dark dark:text-ink-dark dark:hover:bg-cell-dark"
+                        ? "border-brand bg-brand-soft/70 text-ink dark:text-ink-dark"
+                        : "border-hairline bg-cell/40 text-ink hover:border-ink/40 hover:bg-cell dark:border-hairline-dark dark:bg-cell-dark/40 dark:text-ink-dark dark:hover:bg-cell-dark"
                     )}
                     onClick={() => handleSelectOption(currentQ.id, letter)}
                     role="button"

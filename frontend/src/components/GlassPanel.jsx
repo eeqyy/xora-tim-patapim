@@ -12,12 +12,16 @@ import { cx } from "./ui";
 
 const VARIANT_CLASSES = {
   default: "",
-  elevated: "rounded-[3px] border border-hairline bg-cell dark:border-hairline-dark dark:bg-cell-dark",
-  subtle: "rounded-[3px] border border-hairline bg-cell dark:border-hairline-dark dark:bg-cell-dark",
-  highlight: "rounded-[3px] border border-hairline bg-highlight dark:border-hairline-dark",
-  brand: "rounded-[3px] border border-hairline border-l-2 border-l-brand bg-cell dark:border-hairline-dark dark:border-l-brand dark:bg-cell-dark",
+  elevated:
+    "rounded-[4px] border border-hairline bg-surface shadow-[0_1px_2px_rgba(28,27,26,0.05)] dark:border-hairline-dark dark:bg-surface-dark dark:shadow-none",
+  subtle:
+    "rounded-[4px] border border-hairline/80 bg-cell dark:border-hairline-dark dark:bg-cell-dark",
+  highlight:
+    "rounded-[4px] border border-hairline bg-highlight dark:border-hairline-dark",
+  brand:
+    "rounded-[4px] border border-hairline border-l-[3px] border-l-brand bg-surface shadow-[0_1px_2px_rgba(28,27,26,0.05)] dark:border-hairline-dark dark:border-l-brand dark:bg-surface-dark dark:shadow-none",
   interactive:
-    "rounded-[3px] border border-hairline cursor-pointer transition-colors duration-150 hover:bg-cell dark:border-hairline-dark dark:hover:bg-cell-dark",
+    "rounded-[4px] border border-hairline bg-surface cursor-pointer transition-[border-color,background-color] duration-150 hover:border-ink/45 dark:border-hairline-dark dark:bg-surface-dark dark:hover:border-ink-dark/45",
 };
 
 export default function GlassPanel({

@@ -17,6 +17,7 @@ import {
   StatusBadge,
   SectionHeader,
   SectionLede,
+  AccordionRow,
   MicroMeta,
   Alert,
   EmptyState,
@@ -39,6 +40,7 @@ import {
   IconRefresh,
   IconCompass,
   IconChart,
+  IconChevronDown,
 } from "../components/Icons";
 
 function formatErrorPattern(rawPattern) {
@@ -141,6 +143,8 @@ export default function AssessmentResultPage({ attemptId }) {
   const [actionError, setActionError] = useState(null);
   const [isRetryingAi, setIsRetryingAi] = useState(false);
   const [aiRetryMessage, setAiRetryMessage] = useState(null);
+  const [activeTab, setActiveTab] = useState("summary");
+  const [openConceptId, setOpenConceptId] = useState(null);
 
   const handleRetryAi = async () => {
     if (!attemptId || isRetryingAi) return;
@@ -321,13 +325,13 @@ export default function AssessmentResultPage({ attemptId }) {
       {/* Primary Attempt Score Band */}
       <GlassPanel
         variant="elevated"
-        className="mt-8 flex flex-col gap-5 p-5 md:flex-row md:items-end md:justify-between md:p-6"
+        className="mt-6 flex flex-col gap-5 p-5 md:flex-row md:items-end md:justify-between md:p-6"
       >
-        <div className="flex flex-col gap-2">
+        <div className="flex flex-col gap-1.5">
           <MicroMeta>Skor Attempt</MicroMeta>
           <span
             className={cx(
-              "text-4xl font-extrabold leading-none tracking-tight md:text-6xl",
+              "font-display text-4xl font-semibold leading-none tracking-tight tabular-nums md:text-5xl",
               isPassed ? INK : "text-accent"
             )}
           >
@@ -341,14 +345,14 @@ export default function AssessmentResultPage({ attemptId }) {
             label={isPassed ? "LULUS STANDAR KKM" : "BELUM MEMENUHI KKM"}
             dot
           />
-          <p className={cx("text-[12px]", MUTED)}>
+          <p className={cx("text-[13px]", MUTED)}>
             Standar Kelulusan Minimum (KKM): <strong className={cx("font-bold", INK)}>{passingScoreNum}%</strong>
           </p>
         </div>
       </GlassPanel>
 
       {/* Quantitative Metrics Grid */}
-      <Grid cols={4} className="mt-8">
+      <Grid cols={4} className="mt-4 gap-4">
         <StatCard
           label="Total Soal"
           value={totalQ || result.total_questions}
@@ -370,556 +374,554 @@ export default function AssessmentResultPage({ attemptId }) {
         />
       </Grid>
 
-      {/* SECTION 01: Performa Berbasis Materi Utama (HTML, CSS, JavaScript) */}
-      {result.material_scores && Object.keys(result.material_scores).length > 0 && (
-        <>
-          <SectionHeader index="1" title="Performa Berbasis Materi Utama" meta="Cakupan Materi Evaluasi" />
-          <SectionLede>
-            Distribusi pemahaman pada materi HTML, CSS, dan JavaScript dari attempt ini.
-          </SectionLede>
-
-          <Grid cols={3} className="mt-8">
-            {Object.entries(result.material_scores).map(([mat, data]) => {
-              const score = Math.round(data.score_percent ?? (data.total > 0 ? (data.correct / data.total) * 100 : 0));
-              const isLimited = data.sample_status === "DATA_TERBATAS" || data.total < 3;
-              let badgeVariant = "error";
-              let badgeLabel = "Perlu Penguatan";
-
-              if (isLimited) {
-                badgeVariant = "neutral";
-                badgeLabel = "Data Terbatas (< 3)";
-              } else if (score >= 85) {
-                badgeVariant = "success";
-                badgeLabel = "Menguasai";
-              } else if (score >= 70) {
-                badgeVariant = "info";
-                badgeLabel = "Berkembang";
-              }
-
-              return (
-                <GridCell key={mat}>
-                  <div className="flex items-start justify-between gap-3">
-                    <strong className={cx("text-[14px] font-bold leading-snug", INK)}>
-                      {mat === "BELUM_TERPETAKAN" ? "Materi Lain (Belum Terpetakan)" : mat}
-                    </strong>
-                    <StatusBadge variant={badgeVariant} label={badgeLabel} />
-                  </div>
-
-                  <div className="mt-3 flex items-baseline gap-2">
-                    <span className={cx("text-4xl font-extrabold leading-none tracking-tight", INK)}>{score}%</span>
-                    <span className={cx("text-[11px]", MUTED)}>
-                      ({data.correct || 0} benar, {data.incorrect || 0} salah{data.unanswered ? `, ${data.unanswered} kosong` : ""})
-                    </span>
-                  </div>
-
-                  <ProgressBar value={score} variant={score >= 70 ? "success" : "error"} className="mt-3" />
-
-                  {isLimited ? (
-                    <span className={cx("mt-2 block text-[11px] italic leading-snug", MUTED)}>
-                      Sampel {data.total} soal belum mencukupi untuk menyimpulkan penguasaan.
-                    </span>
-                  ) : (
-                    <span className={cx("mt-2 block text-[11px] leading-snug", MUTED)}>
-                      Sampel terverifikasi ({data.total} soal dinilai).
-                    </span>
-                  )}
-                </GridCell>
-              );
-            })}
-          </Grid>
-        </>
-      )}
-
-      {/* SECTION 02: Distribusi Topik Teruji */}
-      {Array.isArray(result.topic_scores) && result.topic_scores.length > 0 && (
-        <>
-          <SectionHeader
-            index="2"
-            title="Distribusi Pemahaman per Topik"
-            meta={`${result.topic_scores.length} Topik`}
-          />
-          <SectionLede>
-            Rincian akurasi dan kecukupan sampel per topik pembelajaran.
-          </SectionLede>
-
-          <Grid cols={3} className="mt-8">
-            {result.topic_scores.map((ts, idx) => {
-              const tScore = Math.round(ts.score_percent ?? (ts.total > 0 ? (ts.correct / ts.total) * 100 : 0));
-              const isLimited = ts.total < 3;
-              let tBadgeVariant = "error";
-              let tBadgeLabel = "Perlu Penguatan";
-
-              if (isLimited) {
-                tBadgeVariant = "neutral";
-                tBadgeLabel = "Data Terbatas";
-              } else if (tScore >= 85) {
-                tBadgeVariant = "success";
-                tBadgeLabel = "Menguasai";
-              } else if (tScore >= 70) {
-                tBadgeVariant = "info";
-                tBadgeLabel = "Berkembang";
-              }
-
-              return (
-                <GridCell key={idx}>
-                  <div className="flex items-start justify-between gap-2">
-                    <strong className={cx("text-[13px] font-bold leading-snug", INK)}>
-                      {ts.topic_name}
-                    </strong>
-                    <StatusBadge variant={tBadgeVariant} label={tBadgeLabel} />
-                  </div>
-                  <div className={cx("mt-3 flex items-baseline justify-between gap-2 text-[11px]", MUTED)}>
-                    <span>{ts.correct || 0} dari {ts.total || 0} soal benar</span>
-                    <strong className={cx("text-xl font-extrabold leading-none tracking-tight", INK)}>{tScore}%</strong>
-                  </div>
-                </GridCell>
-              );
-            })}
-          </Grid>
-        </>
-      )}
-
-      {/* SECTION 03: Research Gap Analysis & Rekomendasi Remedial */}
-      {result.primary_gap && (
-        <>
-          <SectionHeader
-            index="3"
-            title={`Research Gap Teridentifikasi: ${result.primary_gap.material}`}
-          />
-          <GlassPanel variant="elevated" className="mt-8 p-5 md:p-6">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <span className="text-accent">
-                <IconAlertTriangle size={20} />
-              </span>
-              <StatusBadge
-                variant={result.primary_gap.confidence === "HIGH" ? "error" : "warning"}
-                label={`Tingkat Kepastian: ${result.primary_gap.confidence || "MEDIUM"}`}
-              />
-            </div>
-
-            <p className={cx("mt-3 text-[13px] leading-relaxed", INK)}>
-              Akurasi materi <strong className={cx("font-bold", INK)}>{result.primary_gap.material}</strong> tercatat sebesar{" "}
-              <strong className={cx("font-bold", INK)}>{Math.round(result.primary_gap.score_percent)}%</strong> ({result.primary_gap.correct_count} dari {result.primary_gap.total_questions} soal benar),
-              merupakan titik kesenjangan utama pada asesmen ini.
-            </p>
-
-            {result.remedial_recommendation && (
-              <div className={cx("mt-4 flex flex-wrap items-center justify-between gap-4 border-t pt-4", HAIRLINE)}>
-                <div className="min-w-0">
-                  <span className="text-[12px] font-semibold text-accent">
-                    Rekomendasi Remedial Terarah
-                  </span>
-                  <strong className={cx("mt-1 block text-[14px]", INK)}>
-                    {result.remedial_recommendation.title}
-                  </strong>
-                  <span className={cx("text-[12px]", MUTED)}>
-                    {result.remedial_recommendation.reason}
-                  </span>
-                </div>
-                <PrimaryButton
-                  onClick={() => navigate(`/assessments/${result.remedial_recommendation.assessment_id}`)}
-                  iconRight={<IconArrowRight size={16} />}
-                >
-                  Mulai Remedial {result.primary_gap.material}
-                </PrimaryButton>
-              </div>
-            )}
-          </GlassPanel>
-        </>
-      )}
-
-      {/* SECTION 04: AI Research Insights */}
-      {result.ai_analysis && (
-        <>
-          <SectionHeader index="4" title="Analisis Gap &amp; Insight Pembelajaran" meta={aiLabel} />
-          <GlassPanel variant="subtle" className="mt-8 p-5 md:p-6">
-            <div className="flex flex-wrap items-center justify-end gap-3">
-              <StatusBadge variant={aiBadgeVariant} label={aiLabel} />
-              {aiStatus === "FAILED" && (
-                <OutlineButton
-                  size="sm"
-                  loading={isRetryingAi}
-                  disabled={isRetryingAi}
-                  onClick={handleRetryAi}
-                  icon={<IconRefresh size={14} />}
-                >
-                  Coba Ulang AI
-                </OutlineButton>
-              )}
-            </div>
-
-            {(isFallback || aiStatus === "FAILED") && (
-              <Alert tone="info" className="mt-3">
-                <span className="shrink-0 text-accent"><IconAlertTriangle size={15} /></span>
-                <span>
-                  {result.ai_analysis?.notice ||
-                    "Analisis dihasilkan oleh engine deterministik berbasis data tersimpan. Layanan AI kualitatif sedang tidak tersedia."}
-                </span>
-              </Alert>
-            )}
-
-            {aiRetryMessage && (
-              <Alert tone="info" className="mt-3">
-                <span className="shrink-0 text-accent"><IconInfo size={16} /></span>
-                <span>{aiRetryMessage}</span>
-              </Alert>
-            )}
-
-            <div className={cx("mt-3 text-[13px] leading-relaxed", INK)}>
-              <p className="mb-2 font-medium">{result.ai_analysis.summary}</p>
-              {result.ai_analysis.gap_explanation && (
-                <p className="mb-2">
-                  <strong className={cx("font-bold", INK)}>Evaluasi Gap:</strong> {result.ai_analysis.gap_explanation}
-                </p>
-              )}
-              {result.ai_analysis.study_advice && (
-                <p>
-                  <strong className={cx("font-bold", INK)}>Saran Pembelajaran:</strong> {result.ai_analysis.study_advice}
-                </p>
-              )}
-            </div>
-
-            {Array.isArray(result.ai_analysis.strengths) && result.ai_analysis.strengths.length > 0 && (
-              <div className="mt-3 flex flex-wrap gap-2">
-                {result.ai_analysis.strengths.map((str, idx) => (
-                  <span
-                    key={idx}
-                    className={cx("inline-flex items-center rounded-[2px] border px-2.5 py-1 text-[12px] font-semibold", HAIRLINE, INK)}
-                  >
-                    {str}
-                  </span>
-                ))}
-              </div>
-            )}
-          </GlassPanel>
-        </>
-      )}
-
-      {/* SECTION 05: Re-Assessment Comparative Evaluation */}
-      {result.comparison?.is_comparable && (
-        <>
-          <SectionHeader
-            index="5"
-            title="Evaluasi Komparatif Re-Assessment"
-            meta={
-              result.comparison.score_difference > 0
-                ? `Peningkatan +${result.comparison.score_difference}%`
-                : result.comparison.score_difference === 0
-                ? `Skor Tetap (0%)`
-                : `Selisih ${result.comparison.score_difference}%`
-            }
-          />
-          <SectionLede>
-            Perbandingan performa terhadap attempt sebelumnya pada instrumen asesmen yang sama.
-          </SectionLede>
-
-          <Grid cols={3} className="mt-8">
-            <GridCell>
-              <MicroMeta>Skor Sebelumnya</MicroMeta>
-              <span className={cx("mt-2 block text-4xl font-extrabold leading-none tracking-tight", MUTED)}>
-                {result.comparison.previous_score ?? 0}%
-              </span>
-            </GridCell>
-            <GridCell>
-              <MicroMeta>Skor Re-Assessment</MicroMeta>
-              <span className={cx("mt-2 block text-4xl font-extrabold leading-none tracking-tight", INK)}>
-                {result.comparison.current_score ?? 0}%
-              </span>
-            </GridCell>
-            <GridCell>
-              <MicroMeta>Diferensiasi Skor</MicroMeta>
-              <span
-                className={cx(
-                  "mt-2 block text-4xl font-extrabold leading-none tracking-tight",
-                  result.comparison.score_difference >= 0 ? INK : "text-accent"
-                )}
-              >
-                {result.comparison.score_difference > 0 ? `+${result.comparison.score_difference}%` : `${result.comparison.score_difference}%`}
-              </span>
-            </GridCell>
-          </Grid>
-
-          <div className={cx("mt-8 flex items-start gap-2 border-t pt-5 text-[12px]", HAIRLINE, MUTED)}>
-            <span className="shrink-0"><IconCheck size={14} /></span>
-            <span>
-              <strong className={cx("font-bold", INK)}>Instrumen Terverifikasi:</strong> Perbandingan dihitung murni terhadap upaya pengerjaan sebelumnya pada instrumen yang sama.
+      {/* Promoted Actionable Next Step Landmark (menggabungkan Next Action + Remedial + Re-Assessment) */}
+      {(nextAction || result.remedial_recommendation || (result.reassessment_eligible && result.reassessment_assessment_id)) && (
+        <GlassPanel variant="brand" className="mt-6 p-5 md:p-6">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="font-mono text-[12px] font-semibold uppercase tracking-[0.04em] text-accent">
+              Langkah Berikutnya yang Disarankan
             </span>
+            {nextAction ? (
+              <StatusBadge variant="primary" label={`Prioritas #${nextAction.priority || 1}`} />
+            ) : null}
           </div>
-        </>
-      )}
 
-      {/* SECTION 06: Concept-Level Breakdown */}
-      <SectionHeader
-        index="6"
-        title="Performa Berbasis Konsep"
-        meta={`${concepts.length} Konsep Diuji`}
-      />
-      <SectionLede>
-        Evaluasi penguasaan setiap konsep kompetensi yang diuji dalam asesmen ini.
-      </SectionLede>
+          {nextAction ? (
+            <div className="mt-3">
+              <MicroMeta>{getActionTypeLabel(nextAction.action_type)}</MicroMeta>
+              <h2 className={cx("mt-1 font-display text-[19px] font-semibold leading-snug", INK)}>
+                Target Fokus: {nextAction.concept_name || "Konsep Terkait"}
+              </h2>
+              <p className={cx("mt-1.5 max-w-3xl text-[14px] leading-relaxed", MUTED)}>
+                {nextAction.reason}
+              </p>
 
-      {concepts.length === 0 ? (
-        <EmptyState
-          title="Belum ada data konsep granular yang dipetakan pada soal asesmen ini."
-          description=""
-        />
-      ) : (
-        <Grid cols={3} className="mt-8">
-          {concepts.map((concept) => {
-            const gapBadge = getGapStatusBadge(concept.gap_status);
-            const hasEnoughEvidence = concept.evidence_count >= 3;
+              {actionError && (
+                <Alert tone="error" className="mt-3">
+                  <span className="shrink-0"><IconAlertTriangle size={16} /></span>
+                  <span>{actionError}</span>
+                </Alert>
+              )}
 
-            return (
-              <GridCell key={concept.concept_id}>
-                <div className="flex items-start justify-between gap-3">
-                  <div className="min-w-0">
-                    <h3 className={cx("text-[14px] font-bold leading-snug", INK)}>{concept.concept_name}</h3>
-                    <span className={cx("mt-1 block text-[11px]", MUTED)}>
-                      Benar {concept.correct_count} dari {concept.total_questions} soal pada attempt ini
-                    </span>
-                  </div>
-                  <StatusBadge variant={gapBadge.variant} label={gapBadge.text} />
-                </div>
-
-                <div className={cx("mt-4 grid grid-cols-3 gap-x-4 border-t pt-4", HAIRLINE)}>
-                  <div className="min-w-0">
-                    <MicroMeta>Skor Attempt Ini</MicroMeta>
-                    <span className={cx("mt-1 block text-xl font-extrabold leading-none tracking-tight", INK)}>
-                      {concept.attempt_score != null ? `${Math.round(concept.attempt_score)}%` : "N/A"}
-                    </span>
-                    <span className={cx("mt-1 block text-[10px] leading-snug", MUTED)}>Performa sesi ini</span>
-                  </div>
-
-                  <div className="min-w-0">
-                    <MicroMeta>Mastery Score</MicroMeta>
-                    <span className={cx("mt-1 block text-[14px] font-extrabold leading-none tracking-tight", INK)}>
-                      {concept.mastery_score != null ? `${Math.round(concept.mastery_score)}%` : "Belum Dinilai"}
-                    </span>
-                    <span className={cx("mt-1 block text-[10px] leading-snug", MUTED)}>Akumulasi berbobot</span>
-                  </div>
-
-                  <div className="min-w-0">
-                    <MicroMeta>Confidence</MicroMeta>
-                    <span className={cx("mt-1 block text-[14px] font-extrabold leading-none tracking-tight", INK)}>
-                      {concept.evidence_confidence != null ? `${Math.round(concept.evidence_confidence)}%` : "0%"}
-                    </span>
-                    <span className={cx("mt-1 block text-[10px] leading-snug", MUTED)}>
-                      {hasEnoughEvidence ? `${concept.evidence_count} bukti terkumpul` : "Bukti masih sedikit"}
-                    </span>
-                  </div>
-                </div>
-
-                {!hasEnoughEvidence && (
-                  <p className={cx("mt-3 flex items-start gap-1.5 text-[11px] leading-snug", MUTED)}>
-                    <span className="shrink-0"><IconInfo size={14} /></span>
-                    <span>
-                      <strong className={cx("font-bold", INK)}>Bukti Masih Terbatas ({concept.evidence_count}/3):</strong> Skor penguasaan konsep ini belum definitif. Diperlukan minimal 3 bukti asesmen untuk memvalidasi pemahaman.
-                    </span>
-                  </p>
+              <div className="mt-4 flex flex-wrap items-center gap-3">
+                {nextAction.action_type === "RUN_DIAGNOSTIC" && (
+                  <PrimaryButton
+                    disabled={isStartingAction}
+                    loading={isStartingAction}
+                    onClick={() => handleStartAction(nextAction)}
+                    iconRight={<IconArrowRight size={16} />}
+                  >
+                    Mulai Verifikasi Diagnosis
+                  </PrimaryButton>
                 )}
-
-                <div className={cx("mt-4 border-t pt-4", HAIRLINE)}>
-                  <MicroMeta>Pola Galat Terdeteksi:</MicroMeta>
-                  <p className={cx("mt-1 text-[12px] leading-snug", INK)}>
-                    {formatErrorPattern(concept.primary_error_pattern)}
-                  </p>
-                </div>
-              </GridCell>
-            );
-          })}
-        </Grid>
+                {nextAction.action_type === "PREREQUISITE_PRACTICE" && (
+                  <PrimaryButton
+                    disabled={isStartingAction}
+                    loading={isStartingAction}
+                    onClick={() => handleStartAction(nextAction)}
+                    iconRight={<IconArrowRight size={16} />}
+                  >
+                    Mulai Remediasi Prasyarat
+                  </PrimaryButton>
+                )}
+                {nextAction.action_type === "TARGETED_PRACTICE" && (
+                  <PrimaryButton
+                    disabled={isStartingAction}
+                    loading={isStartingAction}
+                    onClick={() => handleStartAction(nextAction)}
+                    iconRight={<IconArrowRight size={16} />}
+                  >
+                    Mulai Latihan Terarah
+                  </PrimaryButton>
+                )}
+                {(nextAction.action_type === "COLLECT_MORE_EVIDENCE" || nextAction.action_type === "ADVANCE") && (
+                  <PrimaryButton
+                    disabled={isStartingAction}
+                    loading={isStartingAction}
+                    onClick={() => handleStartAction(nextAction)}
+                    iconRight={<IconArrowRight size={16} />}
+                  >
+                    Mulai Sesi Latihan
+                  </PrimaryButton>
+                )}
+                {result.remedial_recommendation && (
+                  <OutlineButton
+                    onClick={() => navigate(`/assessments/${result.remedial_recommendation.assessment_id}`)}
+                    iconRight={<IconArrowRight size={15} />}
+                  >
+                    Remedial {result.primary_gap?.material || "Fokus"}
+                  </OutlineButton>
+                )}
+                {result.reassessment_eligible && result.reassessment_assessment_id && (
+                  <OutlineButton
+                    disabled={isStartingAction}
+                    onClick={() => handleStartReassessment(result.reassessment_assessment_id)}
+                    iconRight={<IconArrowRight size={15} />}
+                  >
+                    Mulai Re-Assessment
+                  </OutlineButton>
+                )}
+              </div>
+            </div>
+          ) : result.remedial_recommendation ? (
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-4">
+              <div className="min-w-0">
+                <h2 className={cx("font-display text-[18px] font-semibold", INK)}>
+                  {result.remedial_recommendation.title}
+                </h2>
+                <p className={cx("mt-1 text-[13.5px]", MUTED)}>
+                  {result.remedial_recommendation.reason}
+                </p>
+              </div>
+              <PrimaryButton
+                onClick={() => navigate(`/assessments/${result.remedial_recommendation.assessment_id}`)}
+                iconRight={<IconArrowRight size={16} />}
+              >
+                Mulai Remedial {result.primary_gap?.material || ""}
+              </PrimaryButton>
+            </div>
+          ) : (
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-4">
+              <div>
+                <h2 className={cx("font-display text-[18px] font-semibold", INK)}>
+                  Siap Menguji Ulang Pemahaman (Re-Assessment)?
+                </h2>
+                <p className={cx("mt-1 text-[13.5px]", MUTED)}>
+                  Ambil sesi re-assessment untuk membuktikan peningkatan pemahaman Anda.
+                </p>
+              </div>
+              <PrimaryButton
+                disabled={isStartingAction}
+                onClick={() => handleStartReassessment(result.reassessment_assessment_id)}
+                iconRight={<IconArrowRight size={16} />}
+              >
+                Mulai Re-Assessment
+              </PrimaryButton>
+            </div>
+          )}
+        </GlassPanel>
       )}
 
-      {/* SECTION 07: Diagnostic & Root-Cause Hypotheses */}
-      <SectionHeader
-        index="7"
-        title="Analisis Diagnostik &amp; Akar Masalah"
-      />
-      <SectionLede>
-        Hasil penelusuran relasi prasyarat (prerequisite chain) untuk mengidentifikasi kemungkinan akar kendala konseptual.
-      </SectionLede>
-
-      {diagnostics.length === 0 ? (
-        <GlassPanel variant="subtle" className="mt-8 flex items-start gap-3 p-5 md:p-6">
-          <span className="shrink-0 text-accent"><IconCheck size={20} /></span>
-          <div className="min-w-0">
-            <h3 className={cx("text-sm font-bold", INK)}>Tidak Terdeteksi Kesenjangan Pemahaman Signifikan</h3>
-            <p className={cx("mt-1 text-[13px] leading-relaxed", MUTED)}>
-              Seluruh konsep yang diuji berada di atas ambang batas kesenjangan, atau bukti pemahaman Anda telah mencukupi standar kompetensi.
-            </p>
-          </div>
-        </GlassPanel>
-      ) : (
-        diagnostics.map((diag) => {
-          const effectiveStatus = diag.verification_result || diag.diagnostic_status;
-          const statusBadge = getDiagnosticStatusBadge(effectiveStatus);
-          const isHypothesis = effectiveStatus === "HYPOTHESIS";
-          const isConfirmed = effectiveStatus === "CONFIRMED";
-          const isRejected = effectiveStatus === "REJECTED";
-          const isInconclusive = effectiveStatus === "INCONCLUSIVE";
-
+      {/* 3-Tab Analytical Navigation */}
+      <div className={cx("mt-10 flex flex-wrap gap-6 border-b", HAIRLINE)} role="tablist" aria-label="Rincian hasil asesmen">
+        {[
+          { key: "summary", label: "Ringkasan & Insight AI" },
+          { key: "concepts", label: `Rincian Konsep (${concepts.length})` },
+          { key: "diagnostics", label: `Akar Masalah (${diagnostics.length})` },
+        ].map((tab) => {
+          const isActive = activeTab === tab.key;
           return (
-            <GlassPanel key={diag.id} className={cx("border-t pt-5 md:pt-6", HAIRLINE)}>
-              <div className="flex flex-wrap items-start justify-between gap-3">
-                <span className={cx("text-[13px]", MUTED)}>
-                  Konsep yang Mengalami Kendala: <strong className={cx("font-bold", INK)}>{diag.concept_name}</strong>
-                </span>
-                <StatusBadge variant={statusBadge.variant} label={statusBadge.text} />
+            <button
+              key={tab.key}
+              type="button"
+              role="tab"
+              aria-selected={isActive}
+              onClick={() => setActiveTab(tab.key)}
+              className={cx(
+                "-mb-px border-b-2 pb-3 text-[14.5px] font-semibold transition-colors",
+                isActive
+                  ? "border-brand text-ink dark:text-ink-dark"
+                  : "border-transparent text-muted hover:text-ink dark:text-muted-dark dark:hover:text-ink-dark"
+              )}
+            >
+              {tab.label}
+            </button>
+          );
+        })}
+      </div>
+
+      {/* TAB 1: RINGKASAN & INSIGHT AI */}
+      {activeTab === "summary" && (
+        <div className="mt-6 flex flex-col gap-8">
+          {/* AI Analysis Card */}
+          {result.ai_analysis && (
+            <GlassPanel variant="elevated" className="p-5 md:p-6">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <h3 className={cx("font-display text-[18px] font-semibold", INK)}>
+                  Analisis Gap &amp; Insight Pembelajaran
+                </h3>
+                <div className="flex flex-wrap items-center gap-2">
+                  <StatusBadge variant={aiBadgeVariant} label={aiLabel} />
+                  {aiStatus === "FAILED" && (
+                    <OutlineButton
+                      size="sm"
+                      loading={isRetryingAi}
+                      disabled={isRetryingAi}
+                      onClick={handleRetryAi}
+                      icon={<IconRefresh size={14} />}
+                    >
+                      Coba Ulang AI
+                    </OutlineButton>
+                  )}
+                </div>
               </div>
 
-              <div className="mt-4 flex flex-col gap-3">
-                {diag.candidate_root_cause_name ? (
-                  <div>
-                    <MicroMeta>Dugaan Akar Masalah:</MicroMeta>
-                    <p className={cx("mt-1 text-[14px] font-bold leading-snug", INK)}>{diag.candidate_root_cause_name}</p>
-                  </div>
-                ) : (
-                  <div>
-                    <MicroMeta>Analisis:</MicroMeta>
-                    <p className={cx("mt-1 text-[13px] leading-relaxed", INK)}>
-                      Konsep ini tidak memiliki prasyarat lanjutan. Kesenjangan berada langsung pada materi konsep ini.
-                    </p>
-                  </div>
-                )}
+              {(isFallback || aiStatus === "FAILED") && (
+                <Alert tone="info" className="mt-4">
+                  <span className="shrink-0 text-accent"><IconAlertTriangle size={15} /></span>
+                  <span>
+                    {result.ai_analysis?.notice ||
+                      "Analisis dihasilkan oleh engine deterministik berbasis data tersimpan."}
+                  </span>
+                </Alert>
+              )}
 
-                {diag.candidate_root_cause_name && (
-                  <p className={cx("text-[12px] leading-relaxed", MUTED)}>
-                    <span>Bukti Pendukung: </span>
-                    Penguasaan konsep prasyarat <em>"{diag.candidate_root_cause_name}"</em> tercatat berada pada tingkat mastery{" "}
-                    <strong className={cx("font-bold", INK)}>
-                      {diag.candidate_mastery_score != null ? `${Math.round(diag.candidate_mastery_score)}%` : "0%"}
-                    </strong>{" "}
-                    (di bawah batas kelulusan kompetensi 70%).
+              {aiRetryMessage && (
+                <Alert tone="info" className="mt-4">
+                  <span className="shrink-0 text-accent"><IconInfo size={16} /></span>
+                  <span>{aiRetryMessage}</span>
+                </Alert>
+              )}
+
+              <div className={cx("mt-4 space-y-2.5 text-[14px] leading-relaxed", INK)}>
+                <p className="font-medium">{result.ai_analysis.summary}</p>
+                {result.ai_analysis.gap_explanation && (
+                  <p className={MUTED}>
+                    <strong className={cx("font-semibold", INK)}>Evaluasi Gap:</strong> {result.ai_analysis.gap_explanation}
                   </p>
                 )}
+                {result.ai_analysis.study_advice && (
+                  <p className={MUTED}>
+                    <strong className={cx("font-semibold", INK)}>Saran Pembelajaran:</strong> {result.ai_analysis.study_advice}
+                  </p>
+                )}
+              </div>
 
-                <div className={cx("flex flex-col gap-2 text-[12px] leading-relaxed", INK)}>
-                  {isHypothesis && (
-                    <p>
-                      <strong className={cx("font-bold", INK)}>Status Hipotesis:</strong> Ini adalah dugaan analitis sistem, bukan simpulan pasti. Diperlukan sesi verifikasi asesmen prasyarat untuk membuktikan kebenaran dugaan ini.
-                    </p>
-                  )}
-                  {isConfirmed && (
-                    <p>
-                      <strong className={cx("font-bold", INK)}>Akar Masalah Terkonfirmasi:</strong> Dugaan terbukti benar berdasarkan bukti pengerjaan soal prasyarat. Remediasi harus diprioritaskan pada konsep prasyarat tersebut.
-                    </p>
-                  )}
-                  {isRejected && (
-                    <p>
-                      <strong className={cx("font-bold", INK)}>Dugaan Gugur:</strong> Penguasaan konsep prasyarat terbukti baik. Kesenjangan bukan disebabkan oleh prasyarat, melainkan pemahaman konsep target itu sendiri.
-                    </p>
-                  )}
-                  {isInconclusive && (
-                    <p>
-                      <strong className={cx("font-bold", INK)}>Belum Konklusif:</strong> Bukti verifikasi belum cukup kuat untuk membuktikan atau menggugurkan dugaan. Dianjurkan memperbanyak latihan.
-                    </p>
-                  )}
+              {Array.isArray(result.ai_analysis.strengths) && result.ai_analysis.strengths.length > 0 && (
+                <div className="mt-4 flex flex-wrap gap-2">
+                  {result.ai_analysis.strengths.map((str, idx) => (
+                    <span
+                      key={idx}
+                      className={cx("inline-flex items-center rounded-[3px] border bg-cell px-2.5 py-1 text-[12px] font-semibold dark:bg-cell-dark", HAIRLINE, INK)}
+                    >
+                      {str}
+                    </span>
+                  ))}
+                </div>
+              )}
+            </GlassPanel>
+          )}
+
+          {/* Primary Gap Highlight */}
+          {result.primary_gap && (
+            <GlassPanel variant="subtle" className="p-5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className={cx("inline-flex items-center gap-2 font-display text-[16px] font-semibold", INK)}>
+                  <IconAlertTriangle size={17} className="text-accent" />
+                  Titik Kesenjangan Utama: {result.primary_gap.material}
+                </span>
+                <StatusBadge
+                  variant={result.primary_gap.confidence === "HIGH" ? "error" : "warning"}
+                  label={`Kepastian: ${result.primary_gap.confidence || "MEDIUM"}`}
+                />
+              </div>
+              <p className={cx("mt-2 text-[13.5px] leading-relaxed", MUTED)}>
+                Akurasi materi <strong className={INK}>{result.primary_gap.material}</strong> tercatat{" "}
+                <strong className={INK}>{Math.round(result.primary_gap.score_percent)}%</strong> ({result.primary_gap.correct_count} dari {result.primary_gap.total_questions} soal benar).
+              </p>
+            </GlassPanel>
+          )}
+
+          {/* Performa Berbasis Materi Utama */}
+          {result.material_scores && Object.keys(result.material_scores).length > 0 && (
+            <div>
+              <h3 className={cx("mb-4 font-display text-[17px] font-semibold", INK)}>
+                Performa per Materi Utama
+              </h3>
+              <Grid cols={3} className="gap-4">
+                {Object.entries(result.material_scores).map(([mat, data]) => {
+                  const score = Math.round(data.score_percent ?? (data.total > 0 ? (data.correct / data.total) * 100 : 0));
+                  const isLimited = data.sample_status === "DATA_TERBATAS" || data.total < 3;
+                  let badgeVariant = "error";
+                  let badgeLabel = "Perlu Penguatan";
+                  if (isLimited) {
+                    badgeVariant = "neutral";
+                    badgeLabel = "Data Terbatas";
+                  } else if (score >= 85) {
+                    badgeVariant = "success";
+                    badgeLabel = "Menguasai";
+                  } else if (score >= 70) {
+                    badgeVariant = "info";
+                    badgeLabel = "Berkembang";
+                  }
+
+                  return (
+                    <GlassPanel key={mat} variant="elevated" className="flex flex-col gap-3 p-5">
+                      <div className="flex items-start justify-between gap-2">
+                        <strong className={cx("text-[15px] font-bold leading-snug", INK)}>
+                          {mat === "BELUM_TERPETAKAN" ? "Materi Lain" : mat}
+                        </strong>
+                        <StatusBadge variant={badgeVariant} label={badgeLabel} />
+                      </div>
+                      <div className="flex items-baseline gap-2.5">
+                        <span className={cx("font-display text-3xl font-semibold tabular-nums", INK)}>{score}%</span>
+                        <span className={cx("text-[12.5px]", MUTED)}>
+                          {data.correct || 0}/{data.total || 0} benar
+                        </span>
+                      </div>
+                      <ProgressBar value={score} showPercent={false} variant={score >= 70 ? "success" : "error"} />
+                      <span className={cx("text-[12px] leading-snug", MUTED)}>
+                        {isLimited
+                          ? `Sampel ${data.total} soal belum cukup untuk kesimpulan definitif.`
+                          : `Terverifikasi dari ${data.total} soal.`}
+                      </span>
+                    </GlassPanel>
+                  );
+                })}
+              </Grid>
+            </div>
+          )}
+
+          {/* Distribusi Pemahaman per Topik */}
+          {Array.isArray(result.topic_scores) && result.topic_scores.length > 0 && (
+            <div>
+              <h3 className={cx("mb-4 font-display text-[17px] font-semibold", INK)}>
+                Distribusi per Topik ({result.topic_scores.length})
+              </h3>
+              <Grid cols={3} className="gap-4">
+                {result.topic_scores.map((ts, idx) => {
+                  const tScore = Math.round(ts.score_percent ?? (ts.total > 0 ? (ts.correct / ts.total) * 100 : 0));
+                  const isLimited = ts.total < 3;
+                  let tBadgeVariant = "error";
+                  let tBadgeLabel = "Perlu Penguatan";
+                  if (isLimited) {
+                    tBadgeVariant = "neutral";
+                    tBadgeLabel = "Data Terbatas";
+                  } else if (tScore >= 85) {
+                    tBadgeVariant = "success";
+                    tBadgeLabel = "Menguasai";
+                  } else if (tScore >= 70) {
+                    tBadgeVariant = "info";
+                    tBadgeLabel = "Berkembang";
+                  }
+
+                  return (
+                    <GlassPanel key={idx} variant="elevated" className="flex flex-col gap-2.5 p-4">
+                      <div className="flex items-start justify-between gap-2">
+                        <strong className={cx("text-[14px] font-semibold leading-snug", INK)}>
+                          {ts.topic_name}
+                        </strong>
+                        <StatusBadge variant={tBadgeVariant} label={tBadgeLabel} />
+                      </div>
+                      <div className={cx("flex items-baseline justify-between text-[12.5px]", MUTED)}>
+                        <span>{ts.correct || 0}/{ts.total || 0} benar</span>
+                        <strong className={cx("font-mono text-[16px] font-bold tabular-nums", INK)}>{tScore}%</strong>
+                      </div>
+                    </GlassPanel>
+                  );
+                })}
+              </Grid>
+            </div>
+          )}
+
+          {/* Evaluasi Komparatif Re-Assessment */}
+          {result.comparison?.is_comparable && (
+            <GlassPanel variant="elevated" className="p-5 md:p-6">
+              <h3 className={cx("font-display text-[17px] font-semibold", INK)}>
+                Perbandingan terhadap Attempt Sebelumnya
+              </h3>
+              <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-3">
+                <div className="rounded-[3px] bg-cell p-4 dark:bg-cell-dark">
+                  <MicroMeta>Skor Sebelumnya</MicroMeta>
+                  <span className={cx("mt-1 block font-display text-3xl font-semibold tabular-nums", MUTED)}>
+                    {result.comparison.previous_score ?? 0}%
+                  </span>
+                </div>
+                <div className="rounded-[3px] bg-cell p-4 dark:bg-cell-dark">
+                  <MicroMeta>Skor Saat Ini</MicroMeta>
+                  <span className={cx("mt-1 block font-display text-3xl font-semibold tabular-nums", INK)}>
+                    {result.comparison.current_score ?? 0}%
+                  </span>
+                </div>
+                <div className="rounded-[3px] bg-cell p-4 dark:bg-cell-dark">
+                  <MicroMeta>Selisih Skor</MicroMeta>
+                  <span
+                    className={cx(
+                      "mt-1 block font-display text-3xl font-semibold tabular-nums",
+                      result.comparison.score_difference >= 0 ? "text-positive-strong" : "text-accent"
+                    )}
+                  >
+                    {result.comparison.score_difference > 0 ? `+${result.comparison.score_difference}%` : `${result.comparison.score_difference}%`}
+                  </span>
                 </div>
               </div>
             </GlassPanel>
-          );
-        })
+          )}
+        </div>
       )}
 
-      {/* SECTION 08: Next Best Action Recommendation */}
-      {nextAction && (
-        <>
-          <SectionHeader
-            index="8"
-            title="Rekomendasi Tindakan Belajar (Next Best Action)"
-            meta={`Prioritas #${nextAction.priority || 1}`}
-          />
-          <SectionLede>
-            Langkah yang disarankan oleh sistem untuk menyelesaikan kesenjangan pemahaman secara terarah.
-          </SectionLede>
+      {/* TAB 2: RINCIAN KONSEP (Expandable Accordions — clean & scannable) */}
+      {activeTab === "concepts" && (
+        <div className="mt-6">
+          {concepts.length === 0 ? (
+            <EmptyState
+              title="Belum ada data konsep granular yang dipetakan pada soal asesmen ini."
+              description=""
+            />
+          ) : (
+            <GlassPanel variant="elevated" className="px-5 py-1 [&>*:first-child]:border-t-0">
+              {concepts.map((concept) => {
+                const gapBadge = getGapStatusBadge(concept.gap_status);
+                const hasEnoughEvidence = concept.evidence_count >= 3;
+                const isOpen = openConceptId === concept.concept_id;
+                const attemptPct = concept.attempt_score != null ? Math.round(concept.attempt_score) : null;
+                const masteryPct = concept.mastery_score != null ? Math.round(concept.mastery_score) : null;
 
-          <GlassPanel variant="subtle" className="mt-8 p-5 md:p-6">
-            <MicroMeta>{getActionTypeLabel(nextAction.action_type)}</MicroMeta>
-            <h3 className={cx("mt-2 text-lg font-extrabold leading-tight tracking-tight", INK)}>
-              Target Fokus: {nextAction.concept_name || "Konsep Terkait"}
-            </h3>
-            <p className={cx("mt-2 text-[13px] leading-relaxed", MUTED)}>{nextAction.reason}</p>
+                return (
+                  <AccordionRow
+                    key={concept.concept_id}
+                    open={isOpen}
+                    onToggle={() => setOpenConceptId((prev) => (prev === concept.concept_id ? null : concept.concept_id))}
+                    summary={
+                      <span className="flex min-w-0 flex-col gap-1">
+                        <span className={cx("truncate text-[15px] font-semibold", INK)}>
+                          {concept.concept_name}
+                        </span>
+                        <MicroMeta>
+                          Benar {concept.correct_count}/{concept.total_questions} soal · {concept.evidence_count} bukti
+                        </MicroMeta>
+                      </span>
+                    }
+                    trailing={
+                      <>
+                        <StatusBadge variant={gapBadge.variant} label={gapBadge.text} />
+                        <span className={cx("hidden font-mono text-[14px] font-semibold tabular-nums sm:inline", INK)}>
+                          {attemptPct != null ? `${attemptPct}%` : "—"}
+                        </span>
+                        <IconChevronDown
+                          size={16}
+                          className={cx("transition-transform", isOpen && "rotate-180")}
+                        />
+                      </>
+                    }
+                  >
+                    <div className="grid grid-cols-1 gap-4 rounded-[3px] border border-hairline/70 bg-cell p-4 sm:grid-cols-3 dark:border-hairline-dark dark:bg-cell-dark">
+                      <div>
+                        <MicroMeta>Skor Attempt Ini</MicroMeta>
+                        <p className={cx("mt-1 font-display text-xl font-semibold tabular-nums", INK)}>
+                          {attemptPct != null ? `${attemptPct}%` : "N/A"}
+                        </p>
+                      </div>
+                      <div>
+                        <MicroMeta>Mastery Akumulatif</MicroMeta>
+                        <p className={cx("mt-1 font-display text-xl font-semibold tabular-nums", INK)}>
+                          {masteryPct != null ? `${masteryPct}%` : "Belum Dinilai"}
+                        </p>
+                      </div>
+                      <div>
+                        <MicroMeta>Confidence Bukti</MicroMeta>
+                        <p className={cx("mt-1 font-display text-xl font-semibold tabular-nums", INK)}>
+                          {concept.evidence_confidence != null ? `${Math.round(concept.evidence_confidence)}%` : "0%"}
+                        </p>
+                      </div>
+                    </div>
 
-            {actionError && (
-              <Alert tone="error" className="mt-3">
-                <span className="shrink-0"><IconAlertTriangle size={16} /></span>
-                <span>{actionError}</span>
-              </Alert>
-            )}
+                    {!hasEnoughEvidence && (
+                      <p className={cx("mt-3 flex items-start gap-2 text-[12.5px] leading-relaxed", MUTED)}>
+                        <IconInfo size={15} className="mt-0.5 shrink-0 text-accent" />
+                        <span>
+                          <strong className={INK}>Bukti terbatas ({concept.evidence_count}/3):</strong> Diperlukan minimal 3 bukti asesmen untuk validasi definitif.
+                        </span>
+                      </p>
+                    )}
 
-            <div className="mt-4 flex flex-wrap items-center gap-3">
-              {nextAction.action_type === "RUN_DIAGNOSTIC" && (
-                <PrimaryButton
-                  disabled={isStartingAction}
-                  loading={isStartingAction}
-                  onClick={() => handleStartAction(nextAction)}
-                  iconRight={<IconArrowRight size={16} />}
-                >
-                  Mulai Verifikasi Diagnosis
-                </PrimaryButton>
-              )}
+                    <div className="mt-3 text-[13px] leading-relaxed">
+                      <MicroMeta>Pola Galat Terdeteksi: </MicroMeta>
+                      <span className={INK}>{formatErrorPattern(concept.primary_error_pattern)}</span>
+                    </div>
+                  </AccordionRow>
+                );
+              })}
+            </GlassPanel>
+          )}
+        </div>
+      )}
 
-              {nextAction.action_type === "PREREQUISITE_PRACTICE" && (
-                <PrimaryButton
-                  disabled={isStartingAction}
-                  loading={isStartingAction}
-                  onClick={() => handleStartAction(nextAction)}
-                  iconRight={<IconArrowRight size={16} />}
-                >
-                  Mulai Remediasi Prasyarat
-                </PrimaryButton>
-              )}
-
-              {nextAction.action_type === "TARGETED_PRACTICE" && (
-                <PrimaryButton
-                  disabled={isStartingAction}
-                  loading={isStartingAction}
-                  onClick={() => handleStartAction(nextAction)}
-                  iconRight={<IconArrowRight size={16} />}
-                >
-                  Mulai Latihan Terarah
-                </PrimaryButton>
-              )}
-
-              {(nextAction.action_type === "COLLECT_MORE_EVIDENCE" || nextAction.action_type === "ADVANCE") && (
-                <PrimaryButton
-                  disabled={isStartingAction}
-                  loading={isStartingAction}
-                  onClick={() => handleStartAction(nextAction)}
-                  iconRight={<IconArrowRight size={16} />}
-                >
-                  Mulai Sesi Latihan
-                </PrimaryButton>
-              )}
-            </div>
-
-            {/* Re-Assessment Opportunity Card */}
-            {result.reassessment_eligible && result.reassessment_assessment_id && (
-              <div className={cx("mt-5 flex flex-wrap items-center justify-between gap-3 border-t pt-4", HAIRLINE)}>
-                <div>
-                  <strong className={cx("block text-[13px]", INK)}>
-                    Siap Menguji Ulang Pemahaman (Re-Assessment)?
-                  </strong>
-                  <span className={cx("text-[12px]", MUTED)}>
-                    Ambil sesi re-assessment untuk membuktikan peningkatan pemahaman dan memperbarui tingkat mastery Anda.
-                  </span>
-                </div>
-                <PrimaryButton
-                  size="sm"
-                  disabled={isStartingAction}
-                  onClick={() => handleStartReassessment(result.reassessment_assessment_id)}
-                  iconRight={<IconArrowRight size={14} />}
-                >
-                  Mulai Re-Assessment
-                </PrimaryButton>
+      {/* TAB 3: DIAGNOSIS AKAR MASALAH */}
+      {activeTab === "diagnostics" && (
+        <div className="mt-6 flex flex-col gap-4">
+          {diagnostics.length === 0 ? (
+            <GlassPanel variant="elevated" className="flex items-start gap-3 p-5 md:p-6">
+              <span className="shrink-0 text-positive-strong"><IconCheck size={20} /></span>
+              <div className="min-w-0">
+                <h3 className={cx("text-[15px] font-bold", INK)}>Tidak Terdeteksi Kesenjangan Pemahaman Signifikan</h3>
+                <p className={cx("mt-1 text-[13.5px] leading-relaxed", MUTED)}>
+                  Seluruh konsep yang diuji berada di atas ambang batas kesenjangan, atau bukti pemahaman Anda telah mencukupi standar kompetensi.
+                </p>
               </div>
-            )}
-          </GlassPanel>
-        </>
+            </GlassPanel>
+          ) : (
+            diagnostics.map((diag) => {
+              const effectiveStatus = diag.verification_result || diag.diagnostic_status;
+              const statusBadge = getDiagnosticStatusBadge(effectiveStatus);
+              const isHypothesis = effectiveStatus === "HYPOTHESIS";
+              const isConfirmed = effectiveStatus === "CONFIRMED";
+              const isRejected = effectiveStatus === "REJECTED";
+              const isInconclusive = effectiveStatus === "INCONCLUSIVE";
+
+              return (
+                <GlassPanel key={diag.id} variant="elevated" className="p-5 md:p-6">
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div>
+                      <MicroMeta>Konsep Terkendala</MicroMeta>
+                      <h3 className={cx("mt-0.5 font-display text-[17px] font-semibold", INK)}>
+                        {diag.concept_name}
+                      </h3>
+                    </div>
+                    <StatusBadge variant={statusBadge.variant} label={statusBadge.text} />
+                  </div>
+
+                  <div className="mt-4 space-y-3">
+                    {diag.candidate_root_cause_name ? (
+                      <div className="rounded-[3px] bg-cell p-3.5 dark:bg-cell-dark">
+                        <MicroMeta>Dugaan Akar Masalah (Prasyarat)</MicroMeta>
+                        <p className={cx("mt-1 text-[14.5px] font-bold", INK)}>{diag.candidate_root_cause_name}</p>
+                        <p className={cx("mt-1 text-[12.5px] leading-relaxed", MUTED)}>
+                          Mastery prasyarat tercatat{" "}
+                          <strong className={INK}>
+                            {diag.candidate_mastery_score != null ? `${Math.round(diag.candidate_mastery_score)}%` : "0%"}
+                          </strong>{" "}
+                          (di bawah standar 70%).
+                        </p>
+                      </div>
+                    ) : (
+                      <p className={cx("text-[13.5px] leading-relaxed", MUTED)}>
+                        Konsep ini tidak memiliki prasyarat lanjutan. Kesenjangan berada langsung pada materi konsep ini.
+                      </p>
+                    )}
+
+                    <p className={cx("text-[13px] leading-relaxed", INK)}>
+                      {isHypothesis && (
+                        <>
+                          <strong>Status Hipotesis:</strong> Ini adalah dugaan analitis sistem. Diperlukan sesi verifikasi prasyarat untuk memastikannya.
+                        </>
+                      )}
+                      {isConfirmed && (
+                        <>
+                          <strong>Akar Masalah Terkonfirmasi:</strong> Terbukti dari pengerjaan soal prasyarat. Remediasi diprioritaskan pada konsep prasyarat tersebut.
+                        </>
+                      )}
+                      {isRejected && (
+                        <>
+                          <strong>Dugaan Gugur:</strong> Prasyarat sudah dikuasai dengan baik. Kesenjangan ada pada konsep target itu sendiri.
+                        </>
+                      )}
+                      {isInconclusive && (
+                        <>
+                          <strong>Belum Konklusif:</strong> Bukti verifikasi belum cukup kuat. Dianjurkan memperbanyak latihan.
+                        </>
+                      )}
+                    </p>
+                  </div>
+                </GlassPanel>
+              );
+            })
+          )}
+        </div>
       )}
 
       {/* Footer Actions */}
-      <div className={cx("mt-8 flex flex-wrap items-center justify-between gap-3 border-t pt-5", HAIRLINE)}>
+      <div className={cx("mt-10 flex flex-wrap items-center justify-between gap-3 border-t pt-5", HAIRLINE)}>
         <OutlineButton
           onClick={() => navigate("/assessments")}
           icon={<IconArrowLeft size={16} />}
@@ -933,12 +935,12 @@ export default function AssessmentResultPage({ attemptId }) {
           >
             Lihat Riwayat &amp; Progres
           </OutlineButton>
-          <PrimaryButton
+          <OutlineButton
             onClick={() => navigate("/learning-path")}
             iconRight={<IconCompass size={16} />}
           >
             Peta Pembelajaran
-          </PrimaryButton>
+          </OutlineButton>
         </div>
       </div>
     </PageContainer>

@@ -255,9 +255,15 @@ export default function ProfilePage() {
         }
       />
 
-      {/* Identitas & status akun */}
-      <GlassPanel variant="subtle" className="mt-8 flex flex-wrap items-center gap-5 p-5 md:p-6">
-        <Avatar name={user?.name} size={56} />
+      {/* Identitas & status akun (elevated card) */}
+      <GlassPanel variant="elevated" className="mt-6 flex flex-wrap items-center justify-between gap-4 p-5 md:p-6">
+        <div className="flex items-center gap-4">
+          <Avatar name={user?.name} size={52} />
+          <div className="min-w-0">
+            <p className={cx("truncate text-[16px] font-bold", INK)}>{user?.name}</p>
+            <p className={cx("truncate text-[13px]", MUTED)}>{user?.email}</p>
+          </div>
+        </div>
         <div className="flex min-w-0 flex-wrap items-center gap-2">
           {Array.isArray(user?.roles) &&
             user.roles.map((r) => (
@@ -352,7 +358,7 @@ export default function ProfilePage() {
 
       {/* Detail Pembelajar */}
       <SectionHeader index={detailIndex} title="Detail Pembelajar" />
-      <GlassPanel>
+      <GlassPanel variant="elevated" className="p-5 md:p-6">
         <div className="grid grid-cols-1 gap-x-6 gap-y-5 sm:grid-cols-2">
           <div className="flex flex-col gap-1">
             <MicroMeta>Tujuan Belajar</MicroMeta>

@@ -61,8 +61,9 @@ export default function Dialog({
       ref={ref}
       aria-labelledby={title ? titleId : undefined}
       aria-describedby={description ? descId : undefined}
+      data-lenis-prevent
       className={cx(
-        "dialog-panel w-[calc(100vw-2rem)] max-w-md rounded-[3px] border bg-cell p-0 text-ink dark:bg-cell-dark dark:text-ink-dark",
+        "dialog-panel w-[calc(100vw-2rem)] max-w-md rounded-[4px] border bg-surface p-0 text-ink shadow-xl dark:bg-surface-dark dark:text-ink-dark",
         HAIRLINE,
         className
       )}

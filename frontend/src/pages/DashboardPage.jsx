@@ -44,6 +44,7 @@ import {
   ChecklistRow,
   SeverityBadge,
   PrimaryButton,
+  OutlineButton,
   GhostButton,
   ProgressBar,
   Alert,
@@ -362,17 +363,20 @@ export default function DashboardPage() {
         id="evidence"
         index="2"
         title="Analisis Bukti Belajar"
+        description="Skor penguasaan terkini per konsep berdasarkan jawaban yang telah dinilai."
         meta={isLoading ? undefined : `${evidenceRows.length} konsep`}
       />
       <AnimatedContent distance={40}>
       {isLoading ? (
-        <SkeletonLines count={4} className="mt-8 max-w-2xl" />
+        <SkeletonLines count={4} className="max-w-2xl" />
       ) : evidenceRows.length === 0 ? (
-        <p className={cx("mt-8 text-[13px]", MUTED)}>
-          Belum ada bukti. Mulai asesmen untuk menghasilkan data.
-        </p>
+        <GlassPanel variant="subtle" className="p-6">
+          <p className={cx("text-[14px]", MUTED)}>
+            Belum ada bukti. Mulai asesmen untuk menghasilkan data.
+          </p>
+        </GlassPanel>
       ) : (
-        <div className="mt-2">
+        <GlassPanel variant="elevated" className="px-5 py-1 [&>*:first-child]:border-t-0">
           {evidenceRows.map((row) => {
             const rawScore = row.mastery_score;
             const score = rawScore === null || rawScore === undefined ? null : safeNumber(rawScore);
@@ -384,17 +388,20 @@ export default function DashboardPage() {
                 onToggle={() => toggleEvidence(row.concept_id)}
                 summary={
                   <span className="flex min-w-0 flex-col gap-1">
-                    <span className={cx("truncate text-[15px] font-bold", INK)}>
+                    <span className={cx("truncate text-[15px] font-semibold", INK)}>
                       {row.concept || row.concept_name || "Konsep"}
                     </span>
-                    <MicroMeta>{safeNumber(row.evidence_count)} bukti</MicroMeta>
+                    <MicroMeta>{safeNumber(row.evidence_count)} bukti jawaban</MicroMeta>
                   </span>
                 }
                 trailing={
                   <>
+                    <div className="hidden w-24 sm:block">
+                      <ProgressBar value={score || 0} showPercent={false} size="sm" />
+                    </div>
                     <span
                       className={cx(
-                        "text-[15px] font-bold tabular-nums",
+                        "w-11 text-right font-mono text-[14px] font-semibold tabular-nums",
                         score === null ? MUTED : INK
                       )}
                     >
@@ -407,31 +414,31 @@ export default function DashboardPage() {
                   </>
                 }
               >
-                <div className="grid grid-cols-3 gap-x-6 gap-y-6">
-                  <div className={cx(detailCell, HAIRLINE)}>
+                <div className="grid grid-cols-3 gap-4 rounded-[3px] border border-hairline/70 bg-cell p-4 dark:border-hairline-dark dark:bg-cell-dark">
+                  <div>
                     <MicroMeta>Skor</MicroMeta>
-                    <p className={cx("mt-1.5 text-[15px] font-bold tabular-nums", INK)}>
+                    <p className={cx("mt-1 text-[15px] font-bold tabular-nums", INK)}>
                       {score === null ? "—" : `${score}%`}
                     </p>
                   </div>
-                  <div className={cx(detailCell, HAIRLINE)}>
+                  <div>
                     <MicroMeta>Bukti</MicroMeta>
-                    <p className={cx("mt-1.5 text-[15px] font-bold tabular-nums", INK)}>
+                    <p className={cx("mt-1 text-[15px] font-bold tabular-nums", INK)}>
                       {safeNumber(row.evidence_count)}
                     </p>
                   </div>
-                  <div className={cx(detailCell, HAIRLINE)}>
+                  <div>
                     <MicroMeta>Status</MicroMeta>
-                    <p className={cx("mt-1.5 text-[15px] font-bold", INK)}>
-                      {score === null ? "—" : score >= 70 ? "KUAT" : "PERLU LATIHAN"}
+                    <p className={cx("mt-1 text-[14px] font-bold", INK)}>
+                      {score === null ? "—" : score >= 70 ? "Kuat" : "Perlu Latihan"}
                     </p>
                   </div>
                 </div>
-                <ProgressBar value={score || 0} showPercent={false} className="mt-5" />
+                <ProgressBar value={score || 0} showPercent={false} className="mt-4" />
               </AccordionRow>
             );
           })}
-        </div>
+        </GlassPanel>
       )}
       </AnimatedContent>
 
@@ -440,15 +447,18 @@ export default function DashboardPage() {
         id="gap"
         index="3"
         title="Matriks Kesenjangan"
+        description="Konsep yang terdeteksi memiliki celah pemahaman beserta dugaan akar prasyaratnya."
         meta={`${topGaps.length} aktif`}
       />
       <AnimatedContent distance={40}>
       {topGaps.length === 0 ? (
-        <p className={cx("mt-8 text-[13px]", MUTED)}>
-          Tidak ada kesenjangan aktif. Pertahankan dan lanjut ke materi berikutnya.
-        </p>
+        <GlassPanel variant="subtle" className="p-6">
+          <p className={cx("text-[14px]", MUTED)}>
+            Tidak ada kesenjangan aktif. Pertahankan dan lanjut ke materi berikutnya.
+          </p>
+        </GlassPanel>
       ) : (
-        <div className="mt-2">
+        <GlassPanel variant="elevated" className="px-5 py-1 [&>*:first-child]:border-t-0">
           {topGaps.map((gap) => {
             const score = safeNumber(gap.mastery_score);
             const confidence = safeNumber(gap.evidence_confidence);
@@ -461,16 +471,19 @@ export default function DashboardPage() {
                 onToggle={() => toggleGap(gap.concept_id)}
                 summary={
                   <span className="flex min-w-0 flex-col gap-1">
-                    <span className={cx("truncate text-[15px] font-bold", INK)}>
+                    <span className={cx("truncate text-[15px] font-semibold", INK)}>
                       {gap.concept_name}
                     </span>
-                    <MicroMeta>{gapStatusLabel(gap.gap_status)}</MicroMeta>
+                    <MicroMeta>
+                      {gapStatusLabel(gap.gap_status)}
+                      {gap.candidate_root_cause_name ? ` · Akar: ${gap.candidate_root_cause_name}` : ""}
+                    </MicroMeta>
                   </span>
                 }
                 trailing={
                   <>
                     <SeverityBadge tone={tone}>{gapSeverityShort(gap.gap_status)}</SeverityBadge>
-                    <span className={cx("hidden text-[15px] font-bold tabular-nums sm:inline", INK)}>
+                    <span className={cx("hidden font-mono text-[14px] font-semibold tabular-nums sm:inline", INK)}>
                       {score}%
                     </span>
                     <IconChevronDown
@@ -480,29 +493,29 @@ export default function DashboardPage() {
                   </>
                 }
               >
-                <div className="grid grid-cols-1 gap-x-8 gap-y-6 sm:grid-cols-2">
-                  <div className={cx(detailCell, HAIRLINE)}>
+                <div className="grid grid-cols-1 gap-4 rounded-[3px] border border-hairline/70 bg-cell p-4 sm:grid-cols-2 dark:border-hairline-dark dark:bg-cell-dark">
+                  <div>
                     <MicroMeta>Pola miskonsepsi</MicroMeta>
-                    <p className={cx("mt-1.5 text-[13px] leading-relaxed", INK)}>
+                    <p className={cx("mt-1 text-[13.5px] leading-relaxed", INK)}>
                       {humanizePattern(gap.primary_error_pattern) || "—"}
                     </p>
                   </div>
-                  <div className={cx(detailCell, HAIRLINE)}>
+                  <div>
                     <MicroMeta>Dugaan akar masalah</MicroMeta>
-                    <p className={cx("mt-1.5 text-[13px] leading-relaxed", INK)}>
+                    <p className={cx("mt-1 text-[13.5px] leading-relaxed", INK)}>
                       {gap.candidate_root_cause_name || "—"}
                     </p>
                   </div>
-                  <div className={cx(detailCell, HAIRLINE)}>
+                  <div>
                     <MicroMeta>Keyakinan bukti</MicroMeta>
-                    <p className={cx("mt-1.5 text-[15px] font-bold tabular-nums", INK)}>
+                    <p className={cx("mt-1 text-[15px] font-bold tabular-nums", INK)}>
                       {confidence}%
                     </p>
-                    <ProgressBar value={confidence} showPercent={false} size="sm" className="mt-3" />
+                    <ProgressBar value={confidence} showPercent={false} size="sm" className="mt-2.5" />
                   </div>
-                  <div className={cx(detailCell, HAIRLINE)}>
+                  <div>
                     <MicroMeta>Jumlah bukti</MicroMeta>
-                    <p className={cx("mt-1.5 text-[15px] font-bold tabular-nums", INK)}>
+                    <p className={cx("mt-1 text-[15px] font-bold tabular-nums", INK)}>
                       {safeNumber(gap.evidence_count)}
                     </p>
                   </div>
@@ -510,7 +523,7 @@ export default function DashboardPage() {
               </AccordionRow>
             );
           })}
-        </div>
+        </GlassPanel>
       )}
       </AnimatedContent>
 
@@ -519,23 +532,18 @@ export default function DashboardPage() {
         id="remediation"
         index="4"
         title="Program Remedi"
+        description={`Urutan langkah perbaikan yang disusun dari bukti asesmen ${learnerName} berdasarkan prioritas.`}
         meta={`${filteredRecommendations.length} langkah`}
       />
       <AnimatedContent distance={40}>
       {filteredRecommendations.length === 0 ? (
-        <p className={cx("mt-8 text-[13px]", MUTED)}>
-          Belum ada rekomendasi aktif. Selesaikan asesmen agar AI menyusun rencana.
-        </p>
+        <GlassPanel variant="subtle" className="p-6">
+          <p className={cx("text-[14px]", MUTED)}>
+            Belum ada rekomendasi aktif. Selesaikan asesmen agar AI menyusun rencana.
+          </p>
+        </GlassPanel>
       ) : (
-        <div className="mt-2">
-          <GlassPanel variant="elevated" className="mb-6 flex flex-col gap-2 p-5 md:p-6">
-            <StatusBadge variant="accent" label="Rekomendasi AI" className="self-start" />
-            <p className={cx("max-w-2xl text-[13px] leading-relaxed", MUTED)}>
-              Rencana remediasi ini disusun AI dari bukti asesmen{" "}
-              <strong className={cx("font-bold", INK)}>{learnerName}</strong> dan diurutkan
-              berdasarkan prioritas.
-            </p>
-          </GlassPanel>
+        <GlassPanel variant="elevated" className="px-5 py-1 [&>*:first-child]:border-t-0">
           {filteredRecommendations.map((rec, i) => (
             <ChecklistRow
               key={rec.id}
@@ -543,13 +551,14 @@ export default function DashboardPage() {
               title={rec.concept_name || "Konsep"}
               description={rec.reason || "Rencana tindak lanjut."}
             >
-              <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
-                <MicroMeta>{actionTypeLabel(rec.action_type)}</MicroMeta>
-                <MicroMeta>Prioritas P{rec.priority ?? "-"}</MicroMeta>
-              </div>
-              <div className="mt-5">
-                <PrimaryButton
+              <div className="flex flex-wrap items-center justify-between gap-4">
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-1 font-mono text-[12px]">
+                  <MicroMeta>{actionTypeLabel(rec.action_type)}</MicroMeta>
+                  <MicroMeta>Prioritas P{rec.priority ?? "-"}</MicroMeta>
+                </div>
+                <OutlineButton
                   type="button"
+                  size="sm"
                   onClick={() =>
                     navigate(
                       rec.action_type && String(rec.action_type).includes("VERIFICATION")
@@ -557,14 +566,14 @@ export default function DashboardPage() {
                         : `/practice/${rec.id}`
                     )
                   }
+                  iconRight={<IconArrowRight size={15} />}
                 >
                   Buka Modul
-                  <IconArrowRight size={16} />
-                </PrimaryButton>
+                </OutlineButton>
               </div>
             </ChecklistRow>
           ))}
-        </div>
+        </GlassPanel>
       )}
       </AnimatedContent>
     </PageContainer>

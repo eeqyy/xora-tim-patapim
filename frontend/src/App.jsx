@@ -10,7 +10,9 @@ import { ToastProvider } from "./context/ToastContext";
 import { DialogProvider } from "./context/DialogContext";
 import { AuthProvider } from "./context/AuthContext";
 import { DashboardFilterProvider } from "./context/DashboardFilterContext";
+import { NavbarProvider } from "./context/NavbarContext";
 import { RouterProvider, useRouter, ProtectedRoute, AdminRoute, Link } from "./context/RouterContext";
+import SmoothScroll from "./components/SmoothScroll";
 import Navbar from "./components/Navbar";
 import BottomNav from "./components/BottomNav";
 import HomePage from "./pages/HomePage";
@@ -242,9 +244,12 @@ export default function App() {
             <DialogProvider>
               <AuthProvider>
                 <RouterProvider>
-                  <DashboardFilterProvider>
-                    <AppContent />
-                  </DashboardFilterProvider>
+                  <NavbarProvider>
+                    <DashboardFilterProvider>
+                      <SmoothScroll />
+                      <AppContent />
+                    </DashboardFilterProvider>
+                  </NavbarProvider>
                 </RouterProvider>
               </AuthProvider>
             </DialogProvider>

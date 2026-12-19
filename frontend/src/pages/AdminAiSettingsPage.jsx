@@ -158,7 +158,11 @@ export default function AdminAiSettingsPage() {
     setTestResult(null);
     setFormOpen(true);
     setError(null);
-    if (typeof window !== "undefined") window.scrollTo({ top: 0, behavior: "smooth" });
+    if (typeof document !== "undefined") {
+      setTimeout(() => {
+        document.getElementById("ai-form")?.scrollIntoView({ behavior: "smooth", block: "start" });
+      }, 40);
+    }
   };
 
   const handleLoadModels = async () => {
@@ -408,14 +412,9 @@ export default function AdminAiSettingsPage() {
                     const busy = busyId === row.id;
                     return (
                       <tr key={row.id}>
-                        <th scope="row" className={cx(TD_CLASS, "font-bold")}>
-                          <span className="inline-flex flex-wrap items-center gap-2">
-                            {row.label}
-                            {row.is_active && (
-                              <StatusBadge status="ACTIVE" label="Aktif" variant="success" dot />
-                            )}
-                          </span>
-                          <span className={cx("mt-1 block text-[11px]", MUTED)}>
+                        <th scope="row" className={cx(TD_CLASS, "font-semibold")}>
+                          <span className="block">{row.label}</span>
+                          <span className={cx("mt-0.5 block font-mono text-[12px]", MUTED)}>
                             {row.base_url}
                           </span>
                         </th>

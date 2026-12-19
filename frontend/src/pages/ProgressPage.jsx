@@ -205,44 +205,33 @@ export default function ProgressPage() {
         />
       ) : null}
 
-      {/* Tab Navigation */}
-      <div className="mt-8 flex flex-wrap gap-2" role="tablist" aria-label="Bagian progres belajar">
-        <button
-          type="button"
-          role="tab"
-          aria-selected={activeTab === "overview"}
-          className={cx(tabBase, activeTab === "overview" ? tabActive : tabInactive)}
-          onClick={() => setActiveTab("overview")}
-        >
-          Ringkasan ({overview.total_concepts || 0})
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={activeTab === "growth"}
-          className={cx(tabBase, activeTab === "growth" ? tabActive : tabInactive)}
-          onClick={() => setActiveTab("growth")}
-        >
-          Pertumbuhan ({growth.comparable_assessments?.length || 0})
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={activeTab === "timeline"}
-          className={cx(tabBase, activeTab === "timeline" ? tabActive : tabInactive)}
-          onClick={() => setActiveTab("timeline")}
-        >
-          Linimasa ({historyData?.history?.total_events || 0})
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={activeTab === "insights"}
-          className={cx(tabBase, activeTab === "insights" ? tabActive : tabInactive)}
-          onClick={() => setActiveTab("insights")}
-        >
-          Rekomendasi
-        </button>
+      {/* Crisp Underline Tab Navigation (terpisah tegas dari filter chips) */}
+      <div className={cx("mt-8 flex flex-wrap gap-6 border-b", HAIRLINE)} role="tablist" aria-label="Bagian progres belajar">
+        {[
+          { key: "overview", label: `Ringkasan (${overview.total_concepts || 0})` },
+          { key: "growth", label: `Pertumbuhan (${growth.comparable_assessments?.length || 0})` },
+          { key: "timeline", label: `Linimasa (${historyData?.history?.total_events || 0})` },
+          { key: "insights", label: "Rekomendasi" },
+        ].map((tab) => {
+          const isActive = activeTab === tab.key;
+          return (
+            <button
+              key={tab.key}
+              type="button"
+              role="tab"
+              aria-selected={isActive}
+              onClick={() => setActiveTab(tab.key)}
+              className={cx(
+                "-mb-px border-b-2 pb-3 text-[14.5px] font-semibold transition-colors",
+                isActive
+                  ? "border-brand text-ink dark:text-ink-dark"
+                  : "border-transparent text-muted hover:text-ink dark:text-muted-dark dark:hover:text-ink-dark"
+              )}
+            >
+              {tab.label}
+            </button>
+          );
+        })}
       </div>
 
       {/* Error Alert */}
@@ -261,9 +250,34 @@ export default function ProgressPage() {
             id="summary"
             index="1"
             title="Ringkasan Progres Belajar"
-            meta={`${overview.total_concepts || 0} KONSEP`}
+            description={`Dihitung dari ${overview.assessed_concepts_count || 0} dari ${overview.total_concepts || 0} konsep yang sudah memiliki bukti asesmen aktual.`}
+            meta={`${overview.mastery_percentage || 0}% kurikulum tuntas`}
           />
-          <Grid cols={6}>
+
+          {/* Unified Summary Band: Average Mastery + 3x2 Stat Grid */}
+          <GlassPanel variant="elevated" className="mb-4 flex flex-col gap-4 p-5 md:flex-row md:items-center md:justify-between md:p-6">
+            <div className="min-w-0">
+              <MicroMeta className="font-mono">Tingkat Penguasaan Rata-Rata</MicroMeta>
+              <p className={cx("mt-1 text-[13.5px] leading-relaxed", MUTED)}>
+                Persentase rata-rata penguasaan dari seluruh konsep yang telah dinilai.
+              </p>
+            </div>
+            <div className="shrink-0 md:text-right">
+              <span
+                className={cx(
+                  "font-display text-4xl font-semibold leading-none tracking-tight tabular-nums",
+                  overview.average_mastery !== null ? "text-accent" : MUTED
+                )}
+              >
+                {overview.average_mastery !== null ? `${overview.average_mastery}%` : "Belum Dinilai"}
+              </span>
+              <span className={cx("mt-1 block font-mono text-[12px] tabular-nums", MUTED)}>
+                {overview.mastery_percentage}% kurikulum tuntas
+              </span>
+            </div>
+          </GlassPanel>
+
+          <Grid cols={3} className="gap-4">
             <StatCard label="Total Konsep" value={overview.total_concepts || 0} />
             <StatCard label="Dikuasai" value={overview.mastered_concepts || 0} variant="success" />
             <StatCard label="Sedang Latihan" value={overview.in_practice_concepts || 0} variant="info" />
@@ -272,38 +286,12 @@ export default function ProgressPage() {
             <StatCard label="Belum Dinilai" value={overview.not_assessed_concepts || 0} variant="neutral" />
           </Grid>
 
-          {/* Average Mastery Rate */}
-          <SectionHeader id="mastery" index="2" title="Tingkat Penguasaan" />
-          <GlassPanel variant="subtle" className="flex flex-col gap-4 p-5 md:flex-row md:items-center md:justify-between md:p-6">
-            <div className="min-w-0">
-              <h3 className={cx("text-[15px] font-extrabold tracking-tight", INK)}>
-                Tingkat Penguasaan Rata-Rata (Assessed Concepts)
-              </h3>
-              <p className={cx("mt-1 text-[12px] leading-relaxed", MUTED)}>
-                Dihitung dari konsep yang memiliki bukti asesmen aktual ({overview.assessed_concepts_count || 0} dari {overview.total_concepts || 0} konsep).
-              </p>
-            </div>
-            <div className="shrink-0 md:text-right">
-              <span
-                className={cx(
-                  "tabular-nums text-3xl font-extrabold tracking-tight",
-                  overview.average_mastery !== null ? "text-accent" : MUTED
-                )}
-              >
-                {overview.average_mastery !== null ? `${overview.average_mastery}%` : "Belum Dinilai"}
-              </span>
-              <span className={cx("mt-1 block tabular-nums text-[11px]", MUTED)}>
-                {overview.mastery_percentage}% dari kurikulum tuntas
-              </span>
-            </div>
-          </GlassPanel>
-
           {/* Concepts Breakdown */}
           <SectionHeader
             id="concepts"
-            index="3"
-            title="Rincian Penguasaan Seluruh Konsep"
-            meta={`${conceptList.length} KONSEP`}
+            index="2"
+            title="Rincian Penguasaan per Kelompok Status"
+            meta={`${conceptList.length} konsep`}
           />
           {conceptList.length === 0 ? (
             <EmptyState
@@ -311,80 +299,82 @@ export default function ProgressPage() {
               description="Belum ada data konsep kurikulum yang terhubung."
             />
           ) : (
-            conceptGroups.map((group) => {
-              // Batasi grup "Belum Dinilai" agar daftar panjang tidak dominan.
-              const shownConcepts =
-                group.key === "NOT_ASSESSED"
-                  ? group.concepts.slice(0, NOT_ASSESSED_CAP)
-                  : group.concepts;
-              const hiddenCount = group.concepts.length - shownConcepts.length;
-              return (
-              <div key={group.key}>
-                <div
-                  className={cx(
-                    "mt-10 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-t pt-4",
-                    RULE
-                  )}
-                >
-                  <span className={cx("text-[13px] font-bold", INK)}>
-                    {group.label}
-                  </span>
-                  <MicroMeta>
-                    {hiddenCount > 0
-                      ? `${shownConcepts.length} dari ${group.concepts.length} konsep`
-                      : `${group.concepts.length} konsep`}
-                  </MicroMeta>
-                </div>
-
-                {shownConcepts.map((c, idx) => (
-                  <GlassPanel
-                    key={c.id}
-                    className={cx(
-                      "flex flex-col gap-3 md:flex-row md:items-center md:justify-between",
-                      idx === 0 ? "pt-4 pb-5" : "border-t py-5",
-                      HAIRLINE
-                    )}
-                  >
-                    <div className="flex min-w-0 flex-1 items-start gap-3">
-                      <span className="mt-0.5 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-[2px] bg-brand-soft font-mono text-[12px] font-semibold tabular-nums text-accent">
-                        {idx + 1}
-                      </span>
-                      <div className="min-w-0 flex-1">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <strong className={cx("text-[14px] font-bold", INK)}>{c.name}</strong>
-                          <StatusBadge status={c.learning_status} dot />
-                        </div>
-                        {c.description && (
-                          <p className={cx("mt-1 text-[12px] leading-relaxed", MUTED)}>
-                            {c.description}
-                          </p>
-                        )}
-                      </div>
-                    </div>
-
-                    <div className="shrink-0 md:min-w-[160px] md:text-right">
-                      <div className={cx("tabular-nums text-[13px] font-bold", INK)}>
-                        {c.mastery_score !== null ? `${c.mastery_score}%` : "Belum Dinilai"}
-                      </div>
-                      <div className={cx("text-[11px]", MUTED)}>
-                        {c.evidence_count > 0 ? `${c.evidence_count} bukti terkumpul` : "Belum ada bukti asesmen"}
-                      </div>
-                      {c.mastery_score !== null && (
-                        <div className="mt-1.5 w-[120px] md:ml-auto">
-                          <ProgressBar value={c.mastery_score} size="sm" showPercent={false} />
-                        </div>
+            <div className="flex flex-col gap-5">
+              {conceptGroups.map((group) => {
+                const shownConcepts =
+                  group.key === "NOT_ASSESSED"
+                    ? group.concepts.slice(0, NOT_ASSESSED_CAP)
+                    : group.concepts;
+                const hiddenCount = group.concepts.length - shownConcepts.length;
+                return (
+                  <GlassPanel key={group.key} variant="elevated" className="p-5">
+                    <div
+                      className={cx(
+                        "flex flex-wrap items-center justify-between gap-2 border-b pb-3",
+                        HAIRLINE
                       )}
+                    >
+                      <div className="flex items-center gap-2.5">
+                        <h3 className={cx("font-display text-[16px] font-semibold", INK)}>
+                          {group.label}
+                        </h3>
+                        <StatusBadge status={group.key} dot />
+                      </div>
+                      <MicroMeta className="font-mono">
+                        {hiddenCount > 0
+                          ? `${shownConcepts.length} dari ${group.concepts.length}`
+                          : `${group.concepts.length} konsep`}
+                      </MicroMeta>
                     </div>
+
+                    <div className={cx("divide-y divide-hairline/75 dark:divide-hairline-dark")}>
+                      {shownConcepts.map((c, idx) => (
+                        <div
+                          key={c.id}
+                          className="flex flex-col gap-3 py-3.5 md:flex-row md:items-center md:justify-between"
+                        >
+                          <div className="flex min-w-0 flex-1 items-start gap-3">
+                            <span className="mt-0.5 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-[2px] bg-brand-soft font-mono text-[12px] font-semibold tabular-nums text-accent">
+                              {idx + 1}
+                            </span>
+                            <div className="min-w-0 flex-1">
+                              <strong className={cx("block text-[14.5px] font-semibold", INK)}>
+                                {c.name}
+                              </strong>
+                              {c.description && (
+                                <p className={cx("mt-0.5 text-[12.5px] leading-relaxed", MUTED)}>
+                                  {c.description}
+                                </p>
+                              )}
+                            </div>
+                          </div>
+
+                          <div className="shrink-0 md:min-w-[150px] md:text-right">
+                            <div className={cx("font-mono text-[14px] font-bold tabular-nums", INK)}>
+                              {c.mastery_score !== null ? `${c.mastery_score}%` : "Belum Dinilai"}
+                            </div>
+                            <div className={cx("text-[12px]", MUTED)}>
+                              {c.evidence_count > 0 ? `${c.evidence_count} bukti` : "0 bukti"}
+                            </div>
+                            {c.mastery_score !== null && (
+                              <div className="mt-1.5 w-[120px] md:ml-auto">
+                                <ProgressBar value={c.mastery_score} size="sm" showPercent={false} />
+                              </div>
+                            )}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+
+                    {hiddenCount > 0 ? (
+                      <p className={cx("border-t pt-3 text-[12.5px]", HAIRLINE, MUTED)}>
+                        +{hiddenCount} konsep lainnya belum dinilai
+                      </p>
+                    ) : null}
                   </GlassPanel>
-                ))}
-                {hiddenCount > 0 ? (
-                  <p className={cx("border-t py-4 text-[12px]", HAIRLINE, MUTED)}>
-                    +{hiddenCount} konsep lainnya belum dinilai
-                  </p>
-                ) : null}
-              </div>
-              );
-            })
+                );
+              })}
+            </div>
           )}
         </>
       )}
@@ -563,52 +553,54 @@ export default function ProgressPage() {
               }
             />
           ) : (
-            filteredTimeline.map((item) => (
-              <GlassPanel
-                key={item.id}
-                className={cx("flex flex-wrap items-center gap-4 border-t pt-5", HAIRLINE)}
-              >
-                <span
-                  className={cx(
-                    "flex h-9 w-9 shrink-0 items-center justify-center rounded-[3px] border text-accent",
-                    HAIRLINE
-                  )}
+            <GlassPanel variant="elevated" className="divide-y divide-hairline/75 px-5 py-1 dark:divide-hairline-dark">
+              {filteredTimeline.map((item) => (
+                <div
+                  key={item.id}
+                  className="flex flex-wrap items-center gap-4 py-4"
                 >
-                  {getEventIconComponent(item.event_type)}
-                </span>
-
-                <div className="min-w-[200px] flex-1">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <strong className={cx("text-[14px] font-bold", INK)}>{item.title}</strong>
-                    <StatusBadge
-                      variant="neutral"
-                      label={item.event_type.replace(/_/g, " ")}
-                    />
-                  </div>
-                  {item.subtitle && (
-                    <p className={cx("mt-0.5 text-[12px]", MUTED)}>
-                      {item.subtitle}
-                    </p>
-                  )}
-                </div>
-
-                <div className="shrink-0 text-right">
-                  {item.score !== null && (
-                    <div
-                      className={cx(
-                        "tabular-nums text-[13px] font-bold",
-                        item.score >= 70 ? INK : "text-accent"
-                      )}
-                    >
-                      Skor: {item.score}%
-                    </div>
-                  )}
-                  <span className={cx("tabular-nums text-[11px]", MUTED)}>
-                    {formatDate(item.occurred_at)}
+                  <span
+                    className={cx(
+                      "flex h-9 w-9 shrink-0 items-center justify-center rounded-[3px] border bg-cell text-accent dark:bg-cell-dark",
+                      HAIRLINE
+                    )}
+                  >
+                    {getEventIconComponent(item.event_type)}
                   </span>
+
+                  <div className="min-w-[200px] flex-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <strong className={cx("text-[14.5px] font-semibold", INK)}>{item.title}</strong>
+                      <StatusBadge
+                        variant="neutral"
+                        label={item.event_type.replace(/_/g, " ")}
+                      />
+                    </div>
+                    {item.subtitle && (
+                      <p className={cx("mt-0.5 text-[12.5px]", MUTED)}>
+                        {item.subtitle}
+                      </p>
+                    )}
+                  </div>
+
+                  <div className="shrink-0 text-right">
+                    {item.score !== null && (
+                      <div
+                        className={cx(
+                          "font-mono text-[13.5px] font-bold tabular-nums",
+                          item.score >= 70 ? INK : "text-accent"
+                        )}
+                      >
+                        Skor: {item.score}%
+                      </div>
+                    )}
+                    <span className={cx("font-mono text-[12px] tabular-nums", MUTED)}>
+                      {formatDate(item.occurred_at)}
+                    </span>
+                  </div>
                 </div>
-              </GlassPanel>
-            ))
+              ))}
+            </GlassPanel>
           )}
         </>
       )}

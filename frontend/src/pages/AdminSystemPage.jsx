@@ -20,6 +20,7 @@ import {
   Grid,
   GridCell,
   SectionHeader,
+  GlassPanel,
   StatCard,
   StatusBadge,
   SecondaryButton,
@@ -84,6 +85,7 @@ export default function AdminSystemPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState(null);
   const [openKey, setOpenKey] = useState(null);
+  const [logTab, setLogTab] = useState("events");
 
   const loadAll = async ({ manual = false } = {}) => {
     setIsLoading(true);
@@ -152,107 +154,137 @@ export default function AdminSystemPage() {
       )}
 
       {health && (
-        <>
-          <SectionHeader id="system-status" index="1" title="Status Sistem" />
-          <AnimatedContent>
-            <Grid cols={3} className="mt-8">
-              <GridCell className="flex flex-col justify-between gap-2">
-                <MicroMeta>Database</MicroMeta>
-                <StatusBadge
-                  status={health.database === "connected" ? "ACTIVE" : "SUSPENDED"}
-                  label={health.database === "connected" ? "Terhubung" : "Terputus"}
-                  variant={health.database === "connected" ? "success" : "error"}
-                  dot
-                />
-              </GridCell>
-              <GridCell className="flex flex-col justify-between gap-2">
-                <MicroMeta>Latensi DB</MicroMeta>
-                <span className={VALUE_CLASS}>
-                  {health.db_latency_ms != null ? `${health.db_latency_ms} ms` : "—"}
-                </span>
-              </GridCell>
-              <GridCell className="flex flex-col justify-between gap-2">
-                <MicroMeta>Uptime</MicroMeta>
-                <span className={VALUE_CLASS}>{formatUptime(health.uptime_seconds)}</span>
-              </GridCell>
-              <GridCell className="flex flex-col justify-between gap-2">
-                <MicroMeta>Node.js</MicroMeta>
-                <span className={VALUE_CLASS}>{health.node_version || "—"}</span>
-              </GridCell>
-              <GridCell className="flex flex-col justify-between gap-2">
-                <MicroMeta>Dicek pada</MicroMeta>
-                <span className={VALUE_CLASS}>{formatDateTime(health.timestamp)}</span>
-              </GridCell>
-            </Grid>
-          </AnimatedContent>
-        </>
+        <GlassPanel
+          variant="elevated"
+          className="mt-6 grid grid-cols-2 gap-4 p-4 sm:grid-cols-3 lg:grid-cols-5"
+        >
+          <div className="flex flex-col gap-1.5">
+            <MicroMeta>Database</MicroMeta>
+            <StatusBadge
+              status={health.database === "connected" ? "ACTIVE" : "SUSPENDED"}
+              label={health.database === "connected" ? "Terhubung" : "Terputus"}
+              variant={health.database === "connected" ? "success" : "error"}
+              dot
+              className="self-start"
+            />
+          </div>
+          <div className="flex flex-col gap-1">
+            <MicroMeta>Latensi DB</MicroMeta>
+            <span className={VALUE_CLASS}>
+              {health.db_latency_ms != null ? `${health.db_latency_ms} ms` : "—"}
+            </span>
+          </div>
+          <div className="flex flex-col gap-1">
+            <MicroMeta>Uptime</MicroMeta>
+            <span className={VALUE_CLASS}>{formatUptime(health.uptime_seconds)}</span>
+          </div>
+          <div className="flex flex-col gap-1">
+            <MicroMeta>Node.js</MicroMeta>
+            <span className={VALUE_CLASS}>{health.node_version || "—"}</span>
+          </div>
+          <div className="col-span-2 flex flex-col gap-1 sm:col-span-1">
+            <MicroMeta>Terakhir Dicek</MicroMeta>
+            <span className={VALUE_CLASS}>{formatDateTime(health.timestamp)}</span>
+          </div>
+        </GlassPanel>
       )}
 
-      {stats && (
+      {(stats || analytics) && (
         <>
-          <SectionHeader id="user-stats" index="2" title="Statistik Pengguna" />
+          <SectionHeader
+            id="overview"
+            index="1"
+            title="Ringkasan Platform"
+            description="Metrik utama pengguna, bank materi, dan progres diagnostik secara menyeluruh."
+          />
           <AnimatedContent>
-            <Grid cols={3} className="mt-8">
-              <StatCard label="Total Pengguna" value={stats.total_users} />
-              <StatCard label="Aktif" value={stats.active_users} variant="success" />
-              <StatCard label="Nonaktif" value={stats.inactive_users} variant="neutral" />
-              <StatCard label="Suspend" value={stats.suspended_users} variant="error" />
-              <StatCard label="Admin" value={stats.admin_users} variant="info" />
-              <StatCard label="Sesi Aktif" value={stats.active_sessions} variant="info" />
-            </Grid>
-          </AnimatedContent>
-
-          <SectionHeader id="content-stats" index="3" title="Statistik Konten & Aktivitas" />
-          <AnimatedContent>
-            <Grid cols={3} className="mt-8">
+            {/* 4 Hero KPI tiles */}
+            <Grid cols={4} className="gap-4">
               <StatCard
-                label="Subjek"
-                value={stats.subjects}
-                secondary={`${stats.published_subjects} terbit`}
-              />
-              <StatCard label="Level" value={stats.levels} />
-              <StatCard label="Topik" value={stats.topics} />
-              <StatCard label="Konsep" value={stats.concepts} />
-              <StatCard label="Asesmen" value={stats.assessments} />
-              <StatCard
-                label="Soal"
-                value={stats.questions}
-                secondary={`${stats.active_questions} aktif`}
+                label="Total Pengguna"
+                value={stats?.total_users ?? "—"}
+                secondary={stats ? `${stats.active_users} aktif · ${stats.active_sessions} sesi` : undefined}
               />
               <StatCard
-                label="Pengerjaan"
-                value={stats.attempts}
-                secondary={`${stats.completed_attempts} selesai`}
+                label="Bank Soal Aktif"
+                value={stats?.active_questions ?? "—"}
+                secondary={stats ? `${stats.concepts} konsep · ${stats.assessments} asesmen` : undefined}
               />
-              <StatCard label="Event Belajar" value={stats.learning_events} />
-              <StatCard label="Audit Log" value={stats.audit_logs} />
-            </Grid>
-          </AnimatedContent>
-        </>
-      )}
-
-      {analytics && (
-        <>
-          <SectionHeader id="analytics" index="4" title="Ringkasan Analytics" />
-          <AnimatedContent>
-            <Grid cols={3} className="mt-8">
-              <StatCard label="Learner Terlacak" value={summary.learners_tracked ?? 0} />
               <StatCard
                 label="Rata-rata Mastery"
-                value={summary.average_mastery != null ? `${summary.average_mastery}` : "—"}
+                value={summary.average_mastery != null ? `${summary.average_mastery}%` : "—"}
+                secondary={`${summary.learners_tracked ?? 0} learner terlacak`}
                 variant="info"
               />
               <StatCard
-                label="Konsep Dikuasai"
-                value={summary.total_mastered_concepts ?? 0}
-                variant="success"
+                label="Gap Aktif"
+                value={summary.total_active_gaps ?? 0}
+                secondary={`${summary.total_mastered_concepts ?? 0} konsep dikuasai`}
+                variant="error"
               />
-              <StatCard label="Gap Aktif" value={summary.total_active_gaps ?? 0} variant="error" />
-              <StatCard label="Aksi Selesai" value={summary.total_completed_actions ?? 0} />
-              <StatCard
-                label="Total Waktu Belajar"
-                value={`${summary.total_learning_minutes ?? 0} mnt`}
-              />
+            </Grid>
+
+            {/* 3 Grouped breakdown cards */}
+            <Grid cols={3} className="mt-5 gap-5">
+              {stats && (
+                <GlassPanel variant="elevated" className="p-5">
+                  <h3 className={cx("font-display text-[15px] font-semibold", INK)}>Pengguna</h3>
+                  <dl className={cx("mt-3 divide-y divide-hairline/70 dark:divide-hairline-dark")}>
+                    {[
+                      ["Aktif", stats.active_users],
+                      ["Nonaktif", stats.inactive_users],
+                      ["Suspend", stats.suspended_users],
+                      ["Admin", stats.admin_users],
+                      ["Sesi Aktif", stats.active_sessions],
+                    ].map(([k, v]) => (
+                      <div key={k} className="flex items-center justify-between py-2 text-[13.5px]">
+                        <dt className={MUTED}>{k}</dt>
+                        <dd className={cx("font-mono font-semibold tabular-nums", INK)}>{v ?? 0}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                </GlassPanel>
+              )}
+
+              {stats && (
+                <GlassPanel variant="elevated" className="p-5">
+                  <h3 className={cx("font-display text-[15px] font-semibold", INK)}>Konten &amp; Aktivitas</h3>
+                  <dl className={cx("mt-3 divide-y divide-hairline/70 dark:divide-hairline-dark")}>
+                    {[
+                      ["Subjek", `${stats.subjects} (${stats.published_subjects} terbit)`],
+                      ["Level / Topik", `${stats.levels} level · ${stats.topics} topik`],
+                      ["Pengerjaan", `${stats.attempts} (${stats.completed_attempts} selesai)`],
+                      ["Event Belajar", stats.learning_events],
+                      ["Audit Log", stats.audit_logs],
+                    ].map(([k, v]) => (
+                      <div key={k} className="flex items-center justify-between py-2 text-[13.5px]">
+                        <dt className={MUTED}>{k}</dt>
+                        <dd className={cx("font-mono font-semibold tabular-nums", INK)}>{v ?? 0}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                </GlassPanel>
+              )}
+
+              {analytics && (
+                <GlassPanel variant="elevated" className="p-5">
+                  <h3 className={cx("font-display text-[15px] font-semibold", INK)}>Analytics Pembelajaran</h3>
+                  <dl className={cx("mt-3 divide-y divide-hairline/70 dark:divide-hairline-dark")}>
+                    {[
+                      ["Learner Terlacak", summary.learners_tracked ?? 0],
+                      ["Konsep Dikuasai", summary.total_mastered_concepts ?? 0],
+                      ["Gap Aktif", summary.total_active_gaps ?? 0],
+                      ["Aksi Selesai", summary.total_completed_actions ?? 0],
+                      ["Total Waktu Belajar", `${summary.total_learning_minutes ?? 0} mnt`],
+                    ].map(([k, v]) => (
+                      <div key={k} className="flex items-center justify-between py-2 text-[13.5px]">
+                        <dt className={MUTED}>{k}</dt>
+                        <dd className={cx("font-mono font-semibold tabular-nums", INK)}>{v}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                </GlassPanel>
+              )}
             </Grid>
           </AnimatedContent>
         </>
@@ -262,7 +294,7 @@ export default function AdminSystemPage() {
         <>
           <SectionHeader
             id="top-gaps"
-            index="5"
+            index="2"
             title="Konsep dengan Gap Terbanyak"
             meta={topGaps.length ? `${topGaps.length} konsep` : undefined}
           />
@@ -274,7 +306,7 @@ export default function AdminSystemPage() {
               />
             ) : (
               <div
-                className={cx("table-cards mt-8 overflow-x-auto rounded-[3px] border", HAIRLINE)}
+                className={cx("table-cards overflow-x-auto rounded-[4px] border", HAIRLINE)}
               >
                 <table className={TABLE_CLASS}>
                   <thead>
@@ -295,17 +327,17 @@ export default function AdminSystemPage() {
                   </thead>
                   <tbody>
                     {topGaps.map((g) => (
-                      <tr key={g.concept_name}>
-                        <th scope="row" className={cx(TD_CLASS, "font-bold")}>
+                      <tr key={g.concept_name} className="hover:bg-cell/60 dark:hover:bg-cell-dark/60">
+                        <th scope="row" className={cx(TD_CLASS, "font-semibold")}>
                           {g.concept_name}
                         </th>
-                        <td className={cx(TD_CLASS, "tabular-nums")} data-label="Jumlah Gap">
+                        <td className={cx(TD_CLASS, "font-mono tabular-nums")} data-label="Jumlah Gap">
                           {g.gap_count}
                         </td>
-                        <td className={cx(TD_CLASS, "tabular-nums")} data-label="Jumlah Error">
+                        <td className={cx(TD_CLASS, "font-mono tabular-nums")} data-label="Jumlah Error">
                           {g.error_count}
                         </td>
-                        <td className={cx(TD_CLASS, "tabular-nums")} data-label="Rata-rata Mastery">
+                        <td className={cx(TD_CLASS, "font-mono tabular-nums")} data-label="Rata-rata Mastery">
                           {g.average_mastery ?? "—"}
                         </td>
                       </tr>
@@ -320,61 +352,79 @@ export default function AdminSystemPage() {
 
       <SectionHeader
         id="activity"
-        index="6"
-        title="Event Belajar"
-        meta={activity.events.length ? `${activity.events.length} terbaru` : undefined}
+        index="3"
+        title="Aktivitas &amp; Audit Terbaru"
+        description="Log aktivitas pembelajaran dan catatan perubahan sistem terkini."
       />
       <AnimatedContent>
-        {activity.events.length === 0 ? (
-          <EmptyState title="Belum Ada Event Belajar" description="Belum ada event belajar." />
-        ) : (
-          <div className="mt-4">
-            {activity.events.map((ev) => (
-              <AccordionRow
-                key={ev.id}
-                open={openKey === `ev-${ev.id}`}
-                onToggle={() => toggleRow(`ev-${ev.id}`)}
-                summary={
-                  <span className="flex min-w-0 flex-col gap-1">
-                    <span className={cx("text-[13px] font-bold", INK)}>{ev.event_type}</span>
-                    <span className={cx("text-[12px]", MUTED)}>
-                      {formatDateTime(ev.occurred_at)}
-                    </span>
-                  </span>
-                }
-                trailing={<MicroMeta>{ev.actor_name || "—"}</MicroMeta>}
+        <div className={cx("mb-4 flex gap-6 border-b", HAIRLINE)} role="tablist">
+          {[
+            { key: "events", label: `Event Belajar (${activity.events.length})` },
+            { key: "audits", label: `Audit Log (${activity.audits.length})` },
+          ].map((t) => {
+            const active = logTab === t.key;
+            return (
+              <button
+                key={t.key}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                onClick={() => setLogTab(t.key)}
+                className={cx(
+                  "-mb-px border-b-2 pb-3 text-[14px] font-semibold transition-colors",
+                  active
+                    ? "border-brand text-ink dark:text-ink-dark"
+                    : "border-transparent text-muted hover:text-ink dark:text-muted-dark dark:hover:text-ink-dark"
+                )}
               >
-                <dl className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                  <div className="flex flex-col gap-1">
-                    <dt className={DT_CLASS}>Pelaku</dt>
-                    <dd className={DD_CLASS}>{ev.actor_name || "—"}</dd>
-                  </div>
-                  <div className="flex flex-col gap-1">
-                    <dt className={DT_CLASS}>Entitas</dt>
-                    <dd className={DD_CLASS}>{ev.entity_type || "—"}</dd>
-                  </div>
-                  <div className="flex flex-col gap-1">
-                    <dt className={DT_CLASS}>Waktu</dt>
-                    <dd className={DD_CLASS}>{formatDateTime(ev.occurred_at)}</dd>
-                  </div>
-                </dl>
-              </AccordionRow>
-            ))}
-          </div>
-        )}
-      </AnimatedContent>
+                {t.label}
+              </button>
+            );
+          })}
+        </div>
 
-      <SectionHeader
-        id="audit-log"
-        index="7"
-        title="Audit Log (aksi penting)"
-        meta={activity.audits.length ? `${activity.audits.length} terbaru` : undefined}
-      />
-      <AnimatedContent>
-        {activity.audits.length === 0 ? (
+        {logTab === "events" ? (
+          activity.events.length === 0 ? (
+            <EmptyState title="Belum Ada Event Belajar" description="Belum ada event belajar." />
+          ) : (
+            <GlassPanel variant="elevated" className="px-5 py-1 [&>*:first-child]:border-t-0">
+              {activity.events.map((ev) => (
+                <AccordionRow
+                  key={ev.id}
+                  open={openKey === `ev-${ev.id}`}
+                  onToggle={() => toggleRow(`ev-${ev.id}`)}
+                  summary={
+                    <span className="flex min-w-0 flex-col gap-1">
+                      <span className={cx("text-[14px] font-semibold", INK)}>{ev.event_type}</span>
+                      <span className={cx("text-[12px]", MUTED)}>
+                        {formatDateTime(ev.occurred_at)}
+                      </span>
+                    </span>
+                  }
+                  trailing={<MicroMeta>{ev.actor_name || "—"}</MicroMeta>}
+                >
+                  <dl className="grid grid-cols-1 gap-4 rounded-[3px] bg-cell p-4 sm:grid-cols-3 dark:bg-cell-dark">
+                    <div className="flex flex-col gap-1">
+                      <dt className={DT_CLASS}>Pelaku</dt>
+                      <dd className={DD_CLASS}>{ev.actor_name || "—"}</dd>
+                    </div>
+                    <div className="flex flex-col gap-1">
+                      <dt className={DT_CLASS}>Entitas</dt>
+                      <dd className={DD_CLASS}>{ev.entity_type || "—"}</dd>
+                    </div>
+                    <div className="flex flex-col gap-1">
+                      <dt className={DT_CLASS}>Waktu</dt>
+                      <dd className={DD_CLASS}>{formatDateTime(ev.occurred_at)}</dd>
+                    </div>
+                  </dl>
+                </AccordionRow>
+              ))}
+            </GlassPanel>
+          )
+        ) : activity.audits.length === 0 ? (
           <EmptyState title="Belum Ada Catatan Audit" description="Belum ada catatan audit." />
         ) : (
-          <div className="mt-4">
+          <GlassPanel variant="elevated" className="px-5 py-1 [&>*:first-child]:border-t-0">
             {activity.audits.map((a) => (
               <AccordionRow
                 key={a.id}
@@ -382,7 +432,7 @@ export default function AdminSystemPage() {
                 onToggle={() => toggleRow(`au-${a.id}`)}
                 summary={
                   <span className="flex min-w-0 flex-col gap-1">
-                    <span className={cx("text-[13px] font-bold", INK)}>
+                    <span className={cx("text-[14px] font-semibold", INK)}>
                       {ACTION_LABELS[a.action] || a.action}
                     </span>
                     <span className={cx("text-[12px]", MUTED)}>
@@ -392,7 +442,7 @@ export default function AdminSystemPage() {
                 }
                 trailing={<MicroMeta>{a.actor_name || "—"}</MicroMeta>}
               >
-                <dl className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <dl className="grid grid-cols-1 gap-4 rounded-[3px] bg-cell p-4 sm:grid-cols-2 dark:bg-cell-dark">
                   <div className="flex flex-col gap-1">
                     <dt className={DT_CLASS}>Pelaku</dt>
                     <dd className={DD_CLASS}>{a.actor_name || "—"}</dd>
@@ -412,7 +462,7 @@ export default function AdminSystemPage() {
                 </dl>
               </AccordionRow>
             ))}
-          </div>
+          </GlassPanel>
         )}
       </AnimatedContent>
     </PageContainer>

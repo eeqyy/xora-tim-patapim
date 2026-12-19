@@ -14,6 +14,7 @@ import { useAuth } from "../context/AuthContext";
 import { useTheme } from "../context/ThemeContext";
 import { useDashboardFilter } from "../context/DashboardFilterContext";
 import { useRouter, Link } from "../context/RouterContext";
+import { useNavbarControl } from "../context/NavbarContext";
 import { IconSun, IconMoon, IconChevronDown } from "./Icons";
 import { MicroMeta, HAIRLINE, cx } from "./ui";
 
@@ -49,6 +50,7 @@ export default function Navbar() {
   const { user, isAuthenticated, logout } = useAuth();
   const { isDark, toggleTheme } = useTheme();
   const { currentPath } = useRouter();
+  const { hidden: navHidden, tone: navTone, resetNavbarState } = useNavbarControl();
 
   const isAdmin = Array.isArray(user?.roles) && user.roles.includes("ADMIN");
 
@@ -83,11 +85,14 @@ export default function Navbar() {
     return () => ro.disconnect();
   }, []);
 
-  // Tutup dropdown & drawer setiap kali berpindah halaman.
+  // Tutup dropdown & drawer setiap kali berpindah halaman, dan pulihkan navbar.
   useEffect(() => {
     setAdminOpen(false);
     setMenuOpen(false);
-  }, [currentPath]);
+    if (currentPath !== "/") {
+      resetNavbarState();
+    }
+  }, [currentPath, resetNavbarState]);
 
   // Tutup dropdown admin saat klik di luar / Escape.
   useEffect(() => {
@@ -163,12 +168,19 @@ export default function Navbar() {
     logout();
   };
 
+  const isEffectivelyHidden = navHidden && !menuOpen && !adminOpen && currentPath === "/";
+  const isForcedDark = navTone === "dark" && currentPath === "/";
+
   return (
     <header
       ref={headerRef}
+      data-nav-tone={isForcedDark ? "dark" : undefined}
       className={cx(
-        "sticky top-0 z-50 border-b bg-canvas",
-        "border-hairline dark:bg-canvas-dark dark:border-hairline-dark"
+        "sticky top-0 z-50 border-b transition-[transform,opacity,background-color,border-color,color] duration-300 ease-out will-change-transform",
+        isForcedDark
+          ? "band-dark border-hairline-dark bg-[#1C1C1C] text-[#E6E4DD]"
+          : "border-hairline bg-canvas dark:border-hairline-dark dark:bg-canvas-dark",
+        isEffectivelyHidden && "-translate-y-full opacity-0 pointer-events-none"
       )}
     >
       <div className="mx-auto flex min-h-[58px] max-w-[1280px] items-center gap-3 px-5 py-1.5 md:px-8 xl:px-10">
@@ -432,7 +444,7 @@ export default function Navbar() {
           </button>
         </div>
 
-        <div className="flex-1 overflow-y-auto pb-4">
+        <div className="flex-1 overflow-y-auto pb-4" data-lenis-prevent>
           <Link to="/" onClick={closeMenu} className={drawerLinkClass(currentPath === "/")}>
             Beranda
           </Link>
