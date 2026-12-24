@@ -3,24 +3,38 @@
 // frontend/src/data/landingData.js
 // ============================================================
 
+export const CHAPTER_NAV = [
+  { id: "hero", num: "01", label: "Ikhtisar" },
+  { id: "radial", num: "02", label: "Pilar Radial" },
+  { id: "ledger", num: "03", label: "Rekam Bukti" },
+  { id: "pipeline", num: "04", label: "Siklus 5 Tahap" },
+  { id: "ask", num: "05", label: "Tanya Graf" },
+  { id: "architecture", num: "06", label: "Arsitektur" },
+  { id: "connectors", num: "07", label: "Ekosistem" },
+  { id: "climax", num: "08", label: "Mulai" },
+];
+
 export const HERO_CLUSTERS = [
   {
     id: 0,
     code: "KLUSTER 01",
     label: "HTML & SEMANTIK",
     metric: "14 KONSEP · 92% KOKOH",
+    tooltip: "OUT · 14 KONSEP · 92% KOKOH",
   },
   {
     id: 1,
     code: "KLUSTER 02",
     label: "CSS & LAYOUT",
     metric: "18 KONSEP · 74% AKTIF",
+    tooltip: "OUT · 18 KONSEP · 74% AKTIF",
   },
   {
     id: 2,
     code: "KLUSTER 03",
     label: "JS & ASYNC FLOW",
     metric: "24 KONSEP · 1 AKAR GAP",
+    tooltip: "GAP P1 · EXECUTION SCOPE",
   },
 ];
 
@@ -148,7 +162,11 @@ export const GRAPH_QUERIES = [
     latency: "11.4 ms",
     answer:
       "Skor Async JavaScript (48%) dipicu oleh kesenjangan pada konsep prasyarat Execution Scope (35%). Dari 4 bukti terbaru, peserta keliru memahami lexical binding di dalam callback async.",
-    citations: ["EV-014", "EV-019", "PRQ-SCOPE"],
+    citations: [
+      { code: "EV-014", nodeId: "soal14" },
+      { code: "EV-019", nodeId: "soal19" },
+      { code: "PRQ-SCOPE", nodeId: "scope" },
+    ],
     activeNodes: ["soal14", "async", "promises", "scope", "remediasi"],
     activeEdges: ["e1", "e2", "e4", "e6"],
   },
@@ -158,7 +176,11 @@ export const GRAPH_QUERIES = [
     latency: "9.8 ms",
     answer:
       "Ditemukan 2 kesalahan berulang pada Soal #14 (closure dalam loop) dan Soal #19 (hoisting var vs let). Tingkat keyakinan bukti mencapai 91% sehingga status ditetapkan Akar Gap P1.",
-    citations: ["EV-014", "EV-019", "CONF-91%"],
+    citations: [
+      { code: "EV-014", nodeId: "soal14" },
+      { code: "EV-019", nodeId: "soal19" },
+      { code: "CONF-91%", nodeId: "remediasi" },
+    ],
     activeNodes: ["soal14", "soal19", "scope", "remediasi"],
     activeEdges: ["e1", "e3", "e6"],
   },
@@ -168,7 +190,11 @@ export const GRAPH_QUERIES = [
     latency: "14.2 ms",
     answer:
       "Prioritas pertama adalah remediasi Execution Scope (estimasi 20 soal terarah). Memperkuat fondasi ini membuka kesiapan pada Promises & Async JS sekaligus tanpa mengulang materi dasar HTML/CSS.",
-    citations: ["PLAN-P1", "SCOPE-03", "VERIF-01"],
+    citations: [
+      { code: "PLAN-P1", nodeId: "remediasi" },
+      { code: "SCOPE-03", nodeId: "scope" },
+      { code: "VERIF-01", nodeId: "verifikasi" },
+    ],
     activeNodes: ["scope", "promises", "async", "remediasi", "verifikasi"],
     activeEdges: ["e4", "e2", "e6", "e7"],
   },
