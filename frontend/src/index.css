@@ -22,54 +22,54 @@
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco,
     Consolas, monospace;
 
-  /* Warna utama — #0000FF sesuai permintaan pemilik produk */
+  /* Warna utama — Electric Blue (#0000FF) khas Xolearn dengan kontras adaptif */
   --color-brand: #0000ff;
   --color-brand-hover: #0000cc;
-  --color-brand-soft: #dfdff8;
+  --color-brand-soft: rgba(0, 0, 255, 0.08);
   --color-on-brand: #ffffff;
-  --color-backdrop: rgb(39 38 37 / 0.56);
+  --color-backdrop: rgb(20 20 19 / 0.56);
   --color-backdrop-dark: rgb(0 0 0 / 0.72);
 
   /* Aksen interaktif teks/tautan */
   --color-accent: #0000ff;
   --color-accent-hover: #0000cc;
 
-  /* Status semantik yang harmonis dengan batu hangat */
-  --color-warning: #d97706;
-  --color-warning-soft: #f5ebd8;
+  /* Status semantik yang harmonis dengan Warm Cream */
+  --color-warning: #c96a08;
+  --color-warning-soft: rgba(201, 106, 8, 0.1);
   --color-warning-ink: #7c3f00;
   --color-warning-strong: #b45309;
   --color-highlight: #f3ecc4;
   --color-highlight-ink: #3d3500;
 
   --color-error: #c81e1e;
-  --color-error-soft: #f6e0dd;
+  --color-error-soft: rgba(200, 30, 30, 0.09);
   --color-error-ink: #8b1414;
   --color-error-strong: #b91c1c;
 
   --color-positive: #157347;
   --color-positive-strong: #11623c;
-  --color-positive-soft: #dcece2;
+  --color-positive-soft: rgba(21, 115, 71, 0.1);
 
-  /* Kanvas & permukaan — Warm Stone (#E6E4DF), Subtle Paper (#EFEEEA), Elevated Surface (#F8F7F3) & Deep Matte Charcoal */
-  --color-canvas: #e6e4df;
-  --color-canvas-dark: #191918;
-  --color-cell: #efeeea;
-  --color-cell-dark: #232321;
-  --color-surface: #f8f7f3;
-  --color-surface-dark: #2a2a28;
+  /* Kanvas & permukaan — Master Spec: Warm Cream (#ECEAE4) -> Deep Charcoal (#1A1A19) */
+  --color-canvas: #eceae4;
+  --color-canvas-dark: #1a1a19;
+  --color-cell: #f6f4ef;
+  --color-cell-dark: #242422;
+  --color-surface: #ffffff;
+  --color-surface-dark: #2d2d2a;
 
   /* Teks */
-  --color-ink: #1c1b1a;
-  --color-ink-dark: #e6e4dd;
-  --color-muted: #585753;
-  --color-muted-dark: #a6a39b;
+  --color-ink: #141413;
+  --color-ink-dark: #eceae4;
+  --color-muted: #63615c;
+  --color-muted-dark: #a39f96;
 
-  /* Hairline & Section Rules */
-  --color-hairline: #ccc9c2;
-  --color-hairline-dark: #383836;
-  --color-rule: #9c9991;
-  --color-rule-dark: #545350;
+  /* Alpha Hairline & Section Rules (12% / 24%) */
+  --color-hairline: rgba(20, 20, 19, 0.12);
+  --color-hairline-dark: rgba(236, 234, 228, 0.12);
+  --color-rule: rgba(20, 20, 19, 0.24);
+  --color-rule-dark: rgba(236, 234, 228, 0.24);
 
   /* Skala tipe arsitektural */
   --text-eyebrow: 0.75rem;
@@ -107,9 +107,9 @@
     scrollbar-color: var(--color-rule-dark) var(--color-canvas-dark);
     --color-brand: #0000ff;
     --color-brand-hover: #2e2eff;
-    --color-brand-soft: #1e1f47;
-    --color-accent: #828cff;
-    --color-accent-hover: #a6aeff;
+    --color-brand-soft: rgba(123, 139, 255, 0.14);
+    --color-accent: #7b8bff;
+    --color-accent-hover: #a5b0ff;
     --color-warning-soft: #3d311c;
     --color-warning-ink: #f6c989;
     --color-warning-strong: #f6c989;
@@ -183,13 +183,41 @@
 }
 
 header[data-nav-tone="dark"] {
-  --color-ink: #e6e4dd;
-  --color-muted: #9e9b94;
-  --color-cell: #282826;
-  --color-hairline: #383836;
-  --color-rule: #545350;
-  --color-accent: #7a88ff;
-  --color-accent-hover: #a1acff;
+  --color-ink: #eceae4;
+  --color-muted: #a39f96;
+  --color-cell: #242422;
+  --color-hairline: rgba(236, 234, 228, 0.12);
+  --color-rule: rgba(236, 234, 228, 0.24);
+  --color-accent: #7b8bff;
+  --color-accent-hover: #a5b0ff;
+}
+
+header[data-nav-tone="blue"] {
+  --color-ink: #ffffff;
+  --color-muted: rgba(255, 255, 255, 0.78);
+  --color-cell: rgba(255, 255, 255, 0.12);
+  --color-hairline: rgba(255, 255, 255, 0.2);
+  --color-rule: rgba(255, 255, 255, 0.35);
+  --color-accent: #ffffff;
+  --color-accent-hover: rgba(255, 255, 255, 0.85);
+}
+
+/* Signature pulsing HaloDot ring (master spec §6) */
+@keyframes haloPulse {
+  0%, 100% {
+    transform: translate(-50%, -50%) scale(1);
+    opacity: 0.28;
+  }
+  50% {
+    transform: translate(-50%, -50%) scale(1.65);
+    opacity: 0.06;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .halo-pulse {
+    animation: haloPulse 3.2s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+  }
 }
 
 /* 4 tanda siku sudut (corner bracket ticks) ala Sums Lab Inspector */

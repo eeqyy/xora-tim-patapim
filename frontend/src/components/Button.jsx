@@ -45,7 +45,7 @@ export default function Button({
     <button
       type={type}
       className={cx(
-        "inline-flex items-center justify-center gap-2 rounded-[3px] font-semibold transition-[background-color,border-color,color,transform] duration-150 ease-out",
+        "inline-flex items-center justify-center gap-2 rounded-none font-medium transition-[background-color,border-color,color,transform] duration-150 ease-out",
         "disabled:cursor-not-allowed disabled:opacity-50",
         sizeClass,
         variantClass,

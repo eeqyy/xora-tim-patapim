@@ -179,14 +179,32 @@ export default function AssessmentListPage() {
     return result;
   }, [assessments]);
 
+  const detectPracticeMaterial = (practice) => {
+    const haystack = `${practice.title || ""} ${practice.topic_name || ""} ${
+      Array.isArray(practice.covered_topics) ? practice.covered_topics.join(" ") : ""
+    }`.toUpperCase();
+    if (
+      /\b(CSS|FLEXBOX|BOX MODEL|RESPONSIVE|GRID|SELECTOR|POSITION|STYLING|LAYOUT|MEDIA QUERY)\b/.test(
+        haystack
+      )
+    ) {
+      return "CSS";
+    }
+    if (
+      /\b(JAVASCRIPT|JS|DOM|ASYNC|PROMISE|SCOPE|CLOSURE|ARRAY|OBJECT|EVENT|FUNCTION|VARIABLE|HOISTING|FETCH|ES6|STATE|API)\b/.test(
+        haystack
+      )
+    ) {
+      return "JavaScript";
+    }
+    return "HTML";
+  };
+
   const filteredTopicPractices = useMemo(() => {
     if (selectedMaterialFilter === "ALL") return allTopicPractices;
     return allTopicPractices.filter((a) => {
-      const titleUpper = (a.title || "").toUpperCase();
-      const topicUpper = (a.topic_name || "").toUpperCase();
-      const covered = Array.isArray(a.covered_topics) ? a.covered_topics.join(" ").toUpperCase() : "";
-      const filterKey = selectedMaterialFilter.toUpperCase();
-      return titleUpper.includes(filterKey) || topicUpper.includes(filterKey) || covered.includes(filterKey);
+      const detected = detectPracticeMaterial(a).toUpperCase();
+      return detected === selectedMaterialFilter.toUpperCase();
     });
   }, [allTopicPractices, selectedMaterialFilter]);
 
@@ -591,11 +609,7 @@ export default function AssessmentListPage() {
                   HARD: "Sulit",
                 }[difficulty] || "Menengah";
 
-                const materialName = (practice.title || "").toUpperCase().includes("CSS")
-                  ? "CSS"
-                  : (practice.title || "").toUpperCase().includes("JAVASCRIPT")
-                  ? "JavaScript"
-                  : "HTML";
+                const materialName = detectPracticeMaterial(practice);
 
                 return (
                   <GlassPanel key={practice.id} variant="elevated" className="flex flex-col gap-3.5 p-5">

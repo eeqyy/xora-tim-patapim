@@ -277,14 +277,29 @@ export default function ProgressPage() {
             </div>
           </GlassPanel>
 
-          <Grid cols={3} className="gap-4">
-            <StatCard label="Total Konsep" value={overview.total_concepts || 0} />
-            <StatCard label="Dikuasai" value={overview.mastered_concepts || 0} variant="success" />
-            <StatCard label="Sedang Latihan" value={overview.in_practice_concepts || 0} variant="info" />
-            <StatCard label="Kesenjangan Pasti" value={overview.confirmed_gap_concepts || 0} variant="error" />
-            <StatCard label="Perlu Verifikasi" value={overview.possible_gap_concepts || 0} variant="warning" />
-            <StatCard label="Belum Dinilai" value={overview.not_assessed_concepts || 0} variant="neutral" />
-          </Grid>
+          {/* Compact Unified KPI Strip (menggantikan 6 kotak besar yang banyak nol) */}
+          <GlassPanel
+            variant="elevated"
+            className="grid grid-cols-2 divide-y divide-hairline sm:grid-cols-3 lg:grid-cols-6 lg:divide-x lg:divide-y-0 dark:divide-hairline-dark"
+          >
+            {[
+              { label: "Total Konsep", value: overview.total_concepts || 0, cls: INK },
+              { label: "Dikuasai", value: overview.mastered_concepts || 0, cls: "text-positive-strong" },
+              { label: "Dilatih", value: overview.in_practice_concepts || 0, cls: INK },
+              { label: "Gap Pasti", value: overview.confirmed_gap_concepts || 0, cls: "text-error-strong" },
+              { label: "Verifikasi", value: overview.possible_gap_concepts || 0, cls: "text-warning-strong" },
+              { label: "Belum Dinilai", value: overview.not_assessed_concepts || 0, cls: MUTED },
+            ].map((item) => (
+              <div key={item.label} className="flex flex-col justify-between gap-1.5 px-4 py-3.5">
+                <MicroMeta className="font-mono text-[11px] uppercase tracking-[0.05em]">
+                  {item.label}
+                </MicroMeta>
+                <span className={cx("font-display text-2xl font-medium tabular-nums", item.cls)}>
+                  {item.value}
+                </span>
+              </div>
+            ))}
+          </GlassPanel>
 
           {/* Concepts Breakdown */}
           <SectionHeader
@@ -314,12 +329,9 @@ export default function ProgressPage() {
                         HAIRLINE
                       )}
                     >
-                      <div className="flex items-center gap-2.5">
-                        <h3 className={cx("font-display text-[16px] font-semibold", INK)}>
-                          {group.label}
-                        </h3>
-                        <StatusBadge status={group.key} dot />
-                      </div>
+                      <h3 className={cx("font-display text-[16px] font-semibold", INK)}>
+                        {group.label}
+                      </h3>
                       <MicroMeta className="font-mono">
                         {hiddenCount > 0
                           ? `${shownConcepts.length} dari ${group.concepts.length}`
@@ -328,42 +340,50 @@ export default function ProgressPage() {
                     </div>
 
                     <div className={cx("divide-y divide-hairline/75 dark:divide-hairline-dark")}>
-                      {shownConcepts.map((c, idx) => (
-                        <div
-                          key={c.id}
-                          className="flex flex-col gap-3 py-3.5 md:flex-row md:items-center md:justify-between"
-                        >
-                          <div className="flex min-w-0 flex-1 items-start gap-3">
-                            <span className="mt-0.5 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-[2px] bg-brand-soft font-mono text-[12px] font-semibold tabular-nums text-accent">
-                              {idx + 1}
-                            </span>
-                            <div className="min-w-0 flex-1">
-                              <strong className={cx("block text-[14.5px] font-semibold", INK)}>
-                                {c.name}
-                              </strong>
-                              {c.description && (
-                                <p className={cx("mt-0.5 text-[12.5px] leading-relaxed", MUTED)}>
-                                  {c.description}
-                                </p>
+                      {shownConcepts.map((c, idx) => {
+                        const cleanDesc =
+                          c.description &&
+                          c.description.trim().toLowerCase() !==
+                            `konsep: ${(c.name || "").trim().toLowerCase()}`
+                            ? c.description
+                            : null;
+                        return (
+                          <div
+                            key={c.id}
+                            className="flex flex-col gap-3 py-3.5 md:flex-row md:items-center md:justify-between"
+                          >
+                            <div className="flex min-w-0 flex-1 items-start gap-3">
+                              <span className="mt-0.5 inline-flex h-6 w-6 shrink-0 items-center justify-center bg-brand-soft font-mono text-[11.5px] font-semibold tabular-nums text-accent">
+                                {idx + 1}
+                              </span>
+                              <div className="min-w-0 flex-1">
+                                <strong className={cx("block text-[14.5px] font-semibold", INK)}>
+                                  {c.name}
+                                </strong>
+                                {cleanDesc && (
+                                  <p className={cx("mt-0.5 text-[12.5px] leading-relaxed", MUTED)}>
+                                    {cleanDesc}
+                                  </p>
+                                )}
+                              </div>
+                            </div>
+
+                            <div className="shrink-0 md:min-w-[150px] md:text-right">
+                              <div className={cx("font-mono text-[14px] font-bold tabular-nums", INK)}>
+                                {c.mastery_score !== null ? `${c.mastery_score}%` : "Belum Dinilai"}
+                              </div>
+                              <div className={cx("text-[12px]", MUTED)}>
+                                {c.evidence_count > 0 ? `${c.evidence_count} bukti` : "0 bukti"}
+                              </div>
+                              {c.mastery_score !== null && (
+                                <div className="mt-1.5 w-[120px] md:ml-auto">
+                                  <ProgressBar value={c.mastery_score} size="sm" showPercent={false} />
+                                </div>
                               )}
                             </div>
                           </div>
-
-                          <div className="shrink-0 md:min-w-[150px] md:text-right">
-                            <div className={cx("font-mono text-[14px] font-bold tabular-nums", INK)}>
-                              {c.mastery_score !== null ? `${c.mastery_score}%` : "Belum Dinilai"}
-                            </div>
-                            <div className={cx("text-[12px]", MUTED)}>
-                              {c.evidence_count > 0 ? `${c.evidence_count} bukti` : "0 bukti"}
-                            </div>
-                            {c.mastery_score !== null && (
-                              <div className="mt-1.5 w-[120px] md:ml-auto">
-                                <ProgressBar value={c.mastery_score} size="sm" showPercent={false} />
-                              </div>
-                            )}
-                          </div>
-                        </div>
-                      ))}
+                        );
+                      })}
                     </div>
 
                     {hiddenCount > 0 ? (

@@ -170,16 +170,19 @@ export default function Navbar() {
 
   const isEffectivelyHidden = navHidden && !menuOpen && !adminOpen && currentPath === "/";
   const isForcedDark = navTone === "dark" && currentPath === "/";
+  const isForcedBlue = navTone === "blue" && currentPath === "/";
 
   return (
     <header
       ref={headerRef}
-      data-nav-tone={isForcedDark ? "dark" : undefined}
+      data-nav-tone={isForcedBlue ? "blue" : isForcedDark ? "dark" : undefined}
       className={cx(
-        "sticky top-0 z-50 border-b transition-[transform,opacity,background-color,border-color,color] duration-300 ease-out will-change-transform",
-        isForcedDark
-          ? "band-dark border-hairline-dark bg-[#1C1C1C] text-[#E6E4DD]"
-          : "border-hairline bg-canvas dark:border-hairline-dark dark:bg-canvas-dark",
+        "sticky top-0 z-50 border-b transition-[transform,opacity,background-color,border-color,color] duration-500 ease-out will-change-transform",
+        isForcedBlue
+          ? "border-white/20 bg-brand text-white"
+          : isForcedDark
+          ? "band-dark border-hairline-dark bg-[#1A1A19]/95 text-[#ECEAE4] backdrop-blur-sm"
+          : "border-hairline bg-canvas/95 backdrop-blur-sm dark:border-hairline-dark dark:bg-canvas-dark/95",
         isEffectivelyHidden && "-translate-y-full opacity-0 pointer-events-none"
       )}
     >

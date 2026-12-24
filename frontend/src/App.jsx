@@ -180,53 +180,29 @@ function AppContent() {
         {pageContent}
       </main>
       {!isSessionRoute && (
-        <footer className="band-dark border-t border-hairline-dark">
-          <div className="mx-auto max-w-[1280px] px-5 py-12 md:px-8 xl:px-10">
-            <div className="grid grid-cols-1 gap-8 border-b border-hairline-dark pb-10 md:grid-cols-[1.4fr_1fr_1fr]">
-              <div className="flex flex-col gap-3">
-                <Link
-                  to="/"
-                  className="inline-flex items-center gap-2.5 text-[16px] font-semibold tracking-[-0.02em] text-ink-dark"
-                >
-                  <span className="inline-block h-2.5 w-2.5 bg-brand" aria-hidden="true" />
-                  <span>Xolearn</span>
-                </Link>
-                <p className="max-w-sm text-[14px] leading-relaxed text-muted-dark">
-                  Asesmen diagnostik berbasis bukti. Setiap jawaban ditelusuri sampai konsep prasyarat yang menjadi akar kendala belajar.
-                </p>
-              </div>
-              <div className="flex flex-col gap-2.5 text-[14px]">
-                <span className="font-mono text-[12px] text-muted-dark">Navigasi</span>
-                <Link to="/" className="text-ink-dark/85 transition-colors hover:text-ink-dark">
-                  Beranda
-                </Link>
-                <Link to="/learning-path" className="text-ink-dark/85 transition-colors hover:text-ink-dark">
-                  Learning Path
-                </Link>
-                <Link to="/assessments" className="text-ink-dark/85 transition-colors hover:text-ink-dark">
-                  Asesmen
-                </Link>
-                <Link to="/progress" className="text-ink-dark/85 transition-colors hover:text-ink-dark">
-                  Progres Belajar
-                </Link>
-              </div>
-              <div className="flex flex-col gap-2.5 text-[14px]">
-                <span className="font-mono text-[12px] text-muted-dark">Akses</span>
-                <Link to="/dashboard" className="text-ink-dark/85 transition-colors hover:text-ink-dark">
-                  Dashboard Analitik
-                </Link>
-                <Link to="/login" className="text-ink-dark/85 transition-colors hover:text-ink-dark">
-                  Masuk
-                </Link>
-                <Link to="/register" className="text-ink-dark/85 transition-colors hover:text-ink-dark">
-                  Buat Akun
-                </Link>
-              </div>
-            </div>
-            <div className="mt-6 flex flex-col gap-2 text-[12px] text-muted-dark sm:flex-row sm:items-center sm:justify-between">
-              <span className="font-mono">Xolearn · Evidence-Based Learning Diagnostic</span>
-              <span className="font-mono">Setiap jawaban adalah bukti penguasaan konsep.</span>
-            </div>
+        <footer className="band-dark relative z-[2] border-t border-hairline-dark">
+          <div className="mx-auto flex max-w-[1280px] flex-col gap-4 px-5 py-7 md:flex-row md:items-center md:justify-between md:px-8 xl:px-10">
+            <Link
+              to="/"
+              className="inline-flex items-center gap-2 font-display text-[14.5px] font-medium tracking-[0.02em] text-ink-dark"
+            >
+              <span>XOLEARN</span>
+              <span className="h-3.5 w-px bg-white/20" aria-hidden="true" />
+              <span className="font-mono text-[11.5px] text-muted-dark">LAB</span>
+            </Link>
+
+            <nav className="flex flex-wrap items-center gap-x-6 gap-y-2 text-[13px] text-ink-dark/75" aria-label="Navigasi footer">
+              <Link to="/" className="transition-colors hover:text-ink-dark">Beranda</Link>
+              <Link to="/learning-path" className="transition-colors hover:text-ink-dark">Learning Path</Link>
+              <Link to="/assessments" className="transition-colors hover:text-ink-dark">Asesmen</Link>
+              <Link to="/progress" className="transition-colors hover:text-ink-dark">Progres</Link>
+              <Link to="/dashboard" className="transition-colors hover:text-ink-dark">Dashboard</Link>
+            </nav>
+
+            <span className="inline-flex items-center gap-2 font-mono text-[11.5px] text-muted-dark">
+              <span className="h-1.5 w-1.5 rounded-full bg-[#7B8BFF]" aria-hidden="true" />
+              Evidence-Based Diagnostic
+            </span>
           </div>
         </footer>
       )}

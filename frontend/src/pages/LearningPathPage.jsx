@@ -762,7 +762,7 @@ export default function LearningPathPage() {
                           Belum ada topik pada tingkat ini.
                         </p>
                       ) : (
-                        <Grid cols={2} className="mt-5 gap-4">
+                        <Grid cols={2} className="mt-5 gap-x-8 gap-y-6">
                           {level.topics.map((topic, topIdx) => {
                             const matchingConcepts = (topic.concepts || []).filter(matchesFilter);
 
@@ -774,15 +774,15 @@ export default function LearningPathPage() {
                               <div
                                 key={topic.id}
                                 className={cx(
-                                  "flex flex-col gap-3 rounded-[4px] border bg-cell p-4 dark:bg-cell-dark",
+                                  "flex flex-col gap-3 border-t pt-4",
                                   HAIRLINE
                                 )}
                               >
                                 <div className="flex items-start justify-between gap-2">
                                   <div className="min-w-0">
-                                    <h4 className={cx("text-[15px] font-bold leading-snug", INK)}>
-                                      <span className="mr-1.5 font-mono text-[12.5px] text-accent">
-                                        {topIdx + 1}.
+                                    <h4 className={cx("text-[15px] font-semibold leading-snug", INK)}>
+                                      <span className="mr-1.5 font-mono text-[12px] text-accent">
+                                        {String(topIdx + 1).padStart(2, "0")}
                                       </span>
                                       {topic.name}
                                     </h4>
@@ -820,20 +820,20 @@ export default function LearningPathPage() {
                                             handleSelectConcept(concept, topic.name, level.name)
                                           }
                                           className={cx(
-                                            "inline-flex min-h-[38px] max-w-full items-center gap-2 rounded-[3px] border px-3 py-1.5 text-left transition-colors",
+                                            "inline-flex min-h-[36px] max-w-full items-center gap-2 rounded-none border px-3 py-1.5 text-left transition-colors",
                                             isSelected
                                               ? "border-brand bg-brand-soft"
                                               : locked
-                                              ? "border-hairline/60 bg-canvas/70 opacity-75 dark:border-hairline-dark dark:bg-canvas-dark/70"
-                                              : "border-hairline bg-surface hover:border-brand/60 dark:border-hairline-dark dark:bg-surface-dark"
+                                              ? "border-transparent bg-canvas/80 opacity-70 dark:bg-canvas-dark/70"
+                                              : "border-hairline bg-surface hover:border-ink/40 dark:border-hairline-dark dark:bg-surface-dark dark:hover:border-ink-dark/40"
                                           )}
                                           title={`Klik untuk melihat detail: ${concept.name}`}
                                         >
                                           <span
-                                            className={cx("h-2 w-2 shrink-0 rounded-full", dotTone)}
+                                            className={cx("h-1.5 w-1.5 shrink-0 rounded-full", dotTone)}
                                             aria-hidden="true"
                                           />
-                                          <span className={cx("truncate text-[13px] font-semibold", locked ? MUTED : INK)}>
+                                          <span className={cx("truncate text-[13px] font-medium", locked ? MUTED : INK)}>
                                             {concept.name}
                                           </span>
                                           {locked ? (

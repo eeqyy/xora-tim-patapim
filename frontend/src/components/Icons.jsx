@@ -79,7 +79,7 @@ export const IconArrowLeft = baseSvg(() => (
 
 export const IconChevronDown = baseSvg(() => (
   <>
-    <g> <path d="m8.5 5.5 5 -5"></path> <path d="M9.5 0.5h4v4"></path> <path d="m5.5 5.5 -5 -5"></path> <path d="M4.5 0.5h-4v4"></path> <path d="m8.5 8.5 5 5"></path> <path d="M9.5 13.5h4v-4"></path> <path d="m5.5 8.5 -5 5"></path> <path d="M4.5 13.5h-4v-4"></path> </g>
+    <g> <path d="M2.5 5 7 9.5 11.5 5"></path> </g>
   </>
 ));
 

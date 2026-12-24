@@ -26,10 +26,10 @@ export const MUTED = "text-muted dark:text-muted-dark";
 
 /* Pil filter / chip (target sentuh >=44px). */
 export const CHIP_CLASS =
-  "inline-flex min-h-[40px] items-center justify-center gap-2 rounded-[3px] border px-4 text-[13px] font-semibold transition-[background-color,border-color,color,transform] duration-150 ease-out active:translate-y-px";
+  "inline-flex min-h-[38px] items-center justify-center gap-2 rounded-none border px-3.5 text-[13px] font-medium transition-[background-color,border-color,color,transform] duration-150 ease-out active:translate-y-px";
 export const CHIP_INACTIVE =
   "border-hairline bg-cell text-ink hover:border-ink dark:border-hairline-dark dark:bg-cell-dark dark:text-ink-dark dark:hover:border-ink-dark";
-export const CHIP_ACTIVE = "border-brand bg-brand text-white hover:bg-brand-hover";
+export const CHIP_ACTIVE = "border-ink bg-ink text-white hover:bg-ink/90 dark:border-ink-dark dark:bg-ink-dark dark:text-canvas-dark";
 
 /* ------------------------------------------------------------
    Teks editorial
@@ -194,20 +194,20 @@ export function MetricCell({ label, value, hint, className = "" }) {
   return (
     <div
       className={cx(
-        "flex min-h-[104px] min-w-0 flex-col justify-between gap-2.5 rounded-[4px] border border-hairline bg-surface p-4 md:p-5 dark:border-hairline-dark dark:bg-surface-dark",
+        "flex min-h-[96px] min-w-0 flex-col justify-between gap-2 rounded-none border border-hairline bg-cell p-4 md:p-5 dark:border-hairline-dark dark:bg-cell-dark",
         className
       )}
     >
-      <MicroMeta className="font-mono text-[11.5px] tracking-[0.02em]">{label}</MicroMeta>
+      <MicroMeta className="font-mono text-[11px] uppercase tracking-[0.06em]">{label}</MicroMeta>
       <span
         className={cx(
-          "font-display text-3xl font-semibold leading-none tracking-[-0.025em] tabular-nums md:text-[34px]",
+          "font-display text-3xl font-medium leading-none tracking-[-0.025em] tabular-nums md:text-[34px]",
           INK
         )}
       >
         {value}
       </span>
-      {hint ? <span className={cx("text-[12.5px] leading-snug", MUTED)}>{hint}</span> : null}
+      {hint ? <span className={cx("text-[12px] leading-snug", MUTED)}>{hint}</span> : null}
     </div>
   );
 }
@@ -320,7 +320,7 @@ export function ChecklistRow({ marker, title, description, children, className =
    Kelas bidang formulir & tabel (dipakai lintas halaman)
    ------------------------------------------------------------ */
 export const INPUT_CLASS =
-  "block w-full min-h-[44px] rounded-[4px] border border-hairline bg-surface px-3.5 py-2 text-[14px] text-ink placeholder:text-muted outline-2 outline-transparent -outline-offset-[3px] focus:border-accent focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-50 dark:border-hairline-dark dark:bg-surface-dark dark:text-ink-dark dark:placeholder:text-muted-dark";
+  "block w-full min-h-[44px] rounded-none border border-hairline bg-surface px-3.5 py-2 text-[14px] text-ink placeholder:text-muted outline-2 outline-transparent -outline-offset-[3px] focus:border-accent focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-50 dark:border-hairline-dark dark:bg-surface-dark dark:text-ink-dark dark:placeholder:text-muted-dark";
 
 export const TH_CLASS = cx(
   "border-b bg-cell px-3.5 py-3 text-left font-mono text-[11.5px] font-semibold uppercase tracking-[0.04em] tabular-nums align-bottom dark:bg-cell-dark",

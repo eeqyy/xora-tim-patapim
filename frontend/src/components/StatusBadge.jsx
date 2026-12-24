@@ -35,12 +35,12 @@ const STATUS_CONFIGS = {
 };
 
 const VARIANT_CLASSES = {
-  success: "border-positive-strong bg-positive-soft text-positive-strong",
-  warning: "border-warning-strong bg-warning-soft text-warning-ink",
-  error: "border-error-strong bg-error-soft text-error-ink",
-  info: "border-hairline text-ink dark:border-hairline-dark dark:text-ink-dark",
-  neutral: "border-hairline text-muted dark:border-hairline-dark dark:text-muted-dark",
-  primary: "border-brand text-accent",
+  success: "border-positive/35 bg-positive-soft text-positive-strong",
+  warning: "border-warning-strong/35 bg-warning-soft text-warning-ink",
+  error: "border-error-strong/35 bg-error-soft text-error-ink",
+  info: "border-hairline bg-cell text-ink dark:border-hairline-dark dark:bg-cell-dark dark:text-ink-dark",
+  neutral: "border-hairline bg-transparent text-muted dark:border-hairline-dark dark:text-muted-dark",
+  primary: "border-hairline bg-brand-soft text-accent dark:border-hairline-dark",
   accent:
     "border-ink bg-ink text-white dark:border-ink-dark dark:bg-ink-dark dark:text-canvas-dark",
 };
@@ -61,7 +61,7 @@ export default function StatusBadge({
   return (
     <span
       className={cx(
-        "inline-flex items-center gap-1.5 rounded-[2px] border px-2.5 py-0.5 text-[12px] font-medium",
+        "inline-flex items-center gap-1.5 rounded-none border px-2 py-0.5 font-mono text-[11px] font-medium tracking-[0.02em]",
         VARIANT_CLASSES[effectiveVariant] || VARIANT_CLASSES.neutral,
         className
       )}

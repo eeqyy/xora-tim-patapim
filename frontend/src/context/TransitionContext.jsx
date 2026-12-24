@@ -82,11 +82,13 @@ export function TransitionProvider({ children }) {
   return (
     <TransitionContext.Provider value={value}>
       {children}
-      <PixelTransition
-        phase={phase}
-        coverMs={COVER_MS}
-        revealMs={REVEAL_MS}
-      />
+      {phase !== "idle" && (
+        <PixelTransition
+          phase={phase}
+          coverMs={COVER_MS}
+          revealMs={REVEAL_MS}
+        />
+      )}
     </TransitionContext.Provider>
   );
 }

@@ -1,21 +1,33 @@
 // ============================================================
-// XOLEARN — Home Page (Sums Lab Architectural System · Framer Motion · #0000FF)
+// XOLEARN — Tactile 3D Diagnostic Graph Landing Experience
 // frontend/src/pages/HomePage.jsx
+// ------------------------------------------------------------
+// Mengadopsi fondasi arsitektural Sums Lab:
+// - 1 kanvas WebGL 3D persisten (ExperienceCanvas · 320 kubus)
+// - 8 babak terkoreografi (Warm Cream #ECEAE4 -> Deep Charcoal #1A1A19 -> Blue #0000FF)
+// - Geometri biner tajam 0px + dot 50% + hairline transparan
+// - Karakter warna biru Xolearn (#0000FF / #7B8BFF di gelap)
 // ============================================================
 
 import { useEffect, useRef, useState } from "react";
-import {
-  motion,
-  useScroll,
-  useTransform,
-  useSpring,
-  useMotionValueEvent,
-  AnimatePresence,
-} from "framer-motion";
+import { motion, AnimatePresence } from "framer-motion";
 import { useAuth } from "../context/AuthContext";
 import { useTheme } from "../context/ThemeContext";
 import { useNavbarControl } from "../context/NavbarContext";
 import { Link, useRouter } from "../context/RouterContext";
+import ExperienceCanvas from "../scene/ExperienceCanvas";
+import {
+  HERO_CLUSTERS,
+  RADIAL_BRANCHES,
+  LEDGER_ROWS,
+  PIPELINE_STEPS,
+  GRAPH_QUERIES,
+  ASK_GRAPH_NODES,
+  ASK_GRAPH_EDGES,
+  ARCH_PRIMITIVES,
+  PROOF_NOTES,
+  CONNECTOR_TILES,
+} from "../data/landingData";
 import {
   PageContainer,
   PageHeader,
@@ -32,1289 +44,39 @@ import {
   IconChart,
   IconUser,
   IconArrowRight,
-  IconCheck,
-  IconAlertTriangle,
+  IconArrowLeft,
+  IconChevronDown,
 } from "../components/Icons";
 
-// Critically-damped physics (nol pantulan/overshoot, mendarat mantap ala Sums Lab)
-const SPRING_CFG = { stiffness: 110, damping: 32, mass: 0.45 };
-const EASE_OUT = [0.22, 1, 0.36, 1];
+const EASE_INERTIAL = [0.22, 1, 0.36, 1];
 
-/* Angka KPI yang menggulir halus antar-step di Lineage Inspector */
-function RollingBigNumber({ value }) {
-  const numericMatch = /^(\d+)%$/.exec(String(value));
-  const targetNum = numericMatch ? Number(numericMatch[1]) : null;
-  const springVal = useSpring(targetNum ?? 72, { stiffness: 95, damping: 26, mass: 0.4 });
-  const [display, setDisplay] = useState(value);
-
-  useEffect(() => {
-    if (targetNum === null) {
-      setDisplay(value);
-      return;
-    }
-    springVal.set(targetNum);
-  }, [targetNum, value, springVal]);
-
-  useMotionValueEvent(springVal, "change", (latest) => {
-    if (targetNum !== null) {
-      setDisplay(`${Math.round(latest)}%`);
-    }
-  });
-
-  return <>{display}</>;
-}
-
-/* ── Data Scene 3: Scroll-Driven Lineage Inspector ── */
-const LINEAGE_STEPS = [
-  {
-    step: 1,
-    name: "Web Development",
-    value: "72%",
-    breadcrumb: "Web Development",
-    eyebrow: "kurikulum · tingkat penguasaan",
-    bigNum: "72%",
-    narrativeTitle: "Dimulai dari gambaran besar subjek",
-    narrativeBody:
-      "Skor rata-rata memberi sinyal awal, tetapi belum menjelaskan konsep spesifik mana yang menyebabkan kesalahan berulang.",
-    meta: [
-      { k: "SUBJEK", v: "Web Dev" },
-      { k: "LEVEL", v: "5 tingkat" },
-      { k: "TOPIK", v: "19 topik" },
-      { k: "KONSEP", v: "56 konsep" },
-      { k: "STATUS", v: "Aktif" },
-      { k: "SUMBER", v: "Bukti riil" },
-    ],
-    activeRow: 0,
-  },
-  {
-    step: 2,
-    name: "Async JavaScript",
-    value: "55%",
-    breadcrumb: "Web Development / Async JavaScript",
-    eyebrow: "topik · asesmen diagnostik",
-    bigNum: "55%",
-    narrativeTitle: "Menyempit ke topik yang rapuh",
-    narrativeBody:
-      "Sistem memisahkan topik yang sudah kokoh dari topik yang di bawah standar kelulusan berdasarkan bobot jawaban.",
-    meta: [
-      { k: "TOPIK", v: "Async JS" },
-      { k: "TINGKAT", v: "Lanjut" },
-      { k: "STATUS", v: "Celah" },
-      { k: "KKM", v: "70%" },
-      { k: "DIJAWAB", v: "20 soal" },
-      { k: "ARAH", v: "Telusuri" },
-    ],
-    activeRow: 1,
-  },
-  {
-    step: 3,
-    name: "Promises & Flow",
-    value: "48%",
-    breadcrumb: "Web Development / Async JavaScript / Promises",
-    eyebrow: "prasyarat · relasi konsep",
-    bigNum: "48%",
-    narrativeTitle: "Melacak ke konsep prasyarat terkait",
-    narrativeBody:
-      "Alih-alih langsung mengulang soal acak, Xolearn mengecek apakah fondasi prasyarat di bawahnya ikut bermasalah.",
-    meta: [
-      { k: "KONSEP", v: "Promises" },
-      { k: "PERAN", v: "Prasyarat" },
-      { k: "STATUS", v: "Verifikasi" },
-      { k: "KEYAKINAN", v: "82%" },
-      { k: "BUKTI", v: "5 butir" },
-      { k: "POLA", v: "Urutan async" },
-    ],
-    activeRow: 2,
-  },
-  {
-    step: 4,
-    name: "Execution Scope",
-    value: "35%",
-    breadcrumb: "Web Development / Async JS / Promises / Scope",
-    eyebrow: "akar masalah · terkonfirmasi",
-    bigNum: "35%",
-    narrativeTitle: "Akar kendala ditemukan secara pasti",
-    narrativeBody:
-      "Kesenjangan pada closure & alur eksekusi menjadi pemicu kegagalan di topik lanjutan. Inilah titik remediasi paling efektif.",
-    meta: [
-      { k: "AKAR", v: "Scope" },
-      { k: "STATUS", v: "Terkonfirmasi" },
-      { k: "PRIORITAS", v: "P1" },
-      { k: "KEYAKINAN", v: "91%" },
-      { k: "BUKTI", v: "4 butir" },
-      { k: "REMEDI", v: "Latihan P1" },
-    ],
-    activeRow: 2,
-  },
-  {
-    step: 5,
-    name: "bukti_soal_14",
-    value: "SALAH",
-    breadcrumb: "Web Development / Async JS / Promises / Scope / bukti_soal_14",
-    eyebrow: "evidence · baris #14 (server-scored)",
-    bigNum: "0 / 10",
-    narrativeTitle: "Setiap diagnosis merujuk bukti asli",
-    narrativeBody:
-      "Semua kesimpulan diagnostik dapat dilacak balik hingga jawaban asli peserta yang dinilai langsung di sisi server.",
-    meta: [
-      { k: "ID BUKTI", v: "EV-014" },
-      { k: "TIPE", v: "Kode / MCQ" },
-      { k: "PILIHAN", v: "Opsi C" },
-      { k: "KUNCI", v: "Server-side" },
-      { k: "WAKTU", v: "14 detik" },
-      { k: "AUDIT", v: "Immutable" },
-    ],
-    activeRow: 3,
-  },
-];
-
-const EVIDENCE_ROWS = [
-  { id: "11", concept: "HTML Semantics", result: "BENAR", score: "100%" },
-  { id: "12", concept: "Async JavaScript", result: "SALAH", score: "55%" },
-  { id: "13", concept: "Promises & Scope", result: "SALAH", score: "35%" },
-  { id: "14", concept: "Execution Scope", result: "AKAR GAP", score: "0 / 10" },
-];
-
-/* ── Data Scene 4: 5-Stage Living Graph & Captures ── */
-const GRAPH_STAGES = [
-  {
-    key: "asesmen",
-    label: "Asesmen",
-    telemetry: "HTML · 12 SOAL · AKTIF",
-    title: "Kerjakan asesmen diagnostik",
-    desc: "Peserta menjawab soal terstruktur (pilihan ganda, pasangan konsep, dan analisis kode) tanpa bocornya kunci jawaban.",
-    activeNodes: [0, 1],
-    photo: {
-      alt: "Tampilan memilih dan mengerjakan asesmen diagnostik",
-      light: "/alur/kerjakan-asesmen.webp",
-      dark: "/alur/kerjakan-asesmen-dark.webp",
-    },
-  },
-  {
-    key: "bukti",
-    label: "Bukti",
-    telemetry: "DOM · 14 BUKTI · TERCATAT",
-    title: "Setiap jawaban menjadi bukti belajar",
-    desc: "Penilaian dilakukan di sisi server lalu dicatat sebagai bukti permanen per konsep beserta pola kesalahannya.",
-    activeNodes: [0, 1, 2],
-    photo: {
-      alt: "Tampilan analisis pola jawaban dan penguasaan konsep",
-      light: "/alur/analisis-bukti.webp",
-      dark: "/alur/analisis-bukti-dark.webp",
-    },
-  },
-  {
-    key: "peta",
-    label: "Peta Gap",
-    telemetry: "SCOPE · CELAH TERDETEKSI",
-    title: "Deteksi celah penguasaan konsep",
-    desc: "Sistem membedakan konsep yang sudah dikuasai, butuh verifikasi, atau sudah terkonfirmasi memiliki kesenjangan.",
-    activeNodes: [1, 2, 3, 4],
-    photo: {
-      alt: "Tampilan peta kesenjangan konsep dan konsep prasyarat",
-      light: "/alur/peta-kesenjangan.webp",
-      dark: "/alur/peta-kesenjangan-dark.webp",
-    },
-  },
-  {
-    key: "prasyarat",
-    label: "Prasyarat",
-    telemetry: "PROMISES → SCOPE · RANTAI",
-    title: "Telusuri sampai konsep prasyarat",
-    desc: "Graf kurikulum menautkan topik lanjutan ke fondasi prasyaratnya agar latihan tidak salah sasaran.",
-    activeNodes: [0, 2, 3, 4, 5],
-    photo: {
-      alt: "Tampilan peta kesenjangan konsep dan konsep prasyarat",
-      light: "/alur/peta-kesenjangan.webp",
-      dark: "/alur/peta-kesenjangan-dark.webp",
-    },
-  },
-  {
-    key: "verifikasi",
-    label: "Verifikasi",
-    telemetry: "6 KONSEP · TERVERIFIKASI",
-    title: "Latih terarah & verifikasi ulang",
-    desc: "Setelah latihan remediasi selesai, verifikasi mengukur ulang peningkatan penguasaan konsep secara objektif.",
-    activeNodes: [0, 1, 2, 3, 4, 5],
-    photo: {
-      alt: "Tampilan latihan terarah dan pemantauan pertumbuhan",
-      light: "/alur/latih-verifikasi.webp",
-      dark: "/alur/latih-verifikasi-dark.webp",
-    },
-  },
-];
-
-const GRAPH_SATELLITES = [
-  { id: 0, label: "HTML", x: 112, y: 62 },
-  { id: 1, label: "CSS Layout", x: 508, y: 62 },
-  { id: 2, label: "DOM", x: 84, y: 162 },
-  { id: 3, label: "Scope", x: 536, y: 162 },
-  { id: 4, label: "Promises", x: 130, y: 262 },
-  { id: 5, label: "Async JS", x: 492, y: 262 },
-];
-
-const STRENGTHS = [
-  "Menemukan akar masalah sampai konsep prasyarat, bukan berhenti di nilai total.",
-  "Rekomendasi belajar menyesuaikan kesenjangan tiap pengguna.",
-  "Progres dinilai dari bukti jawaban nyata dan riwayat sesi, jadi lebih objektif.",
-  "Peta pembelajaran menunjukkan urutan materi sesuai kesiapan kognitif.",
-  "Pengajar dan pengelola punya ruang untuk mengatur bank soal dan memantau siswa.",
-];
-
-const LIMITATIONS = [
-  "Kualitas diagnosis bergantung pada mutu soal yang disusun pengajar.",
-  "Bukan pengganti penilaian resmi atau ujian akhir.",
-  "Saran belajar bersifat rekomendasi; keputusan akhir tetap pada pengajar.",
-  "Materi yang bisa didiagnosis sebatas yang tersedia di bank soal.",
-  "Memerlukan koneksi internet; belum tersedia mode luring.",
-];
-
-const WAFFLE_CELLS = Array.from({ length: 100 }, (_, i) => {
-  if (i < 64) return "mastered";
-  if (i < 84) return "progress";
-  if (i < 94) return "gap";
-  return "review";
-});
-
-/* ── Isometric Modular Cube Primitives ── */
-function IsoCube({ x, y, size = 18, accent = false, dark = false }) {
-  const w = size * 0.866;
-  const h = size * 0.5;
-  const topFill = accent ? "#0000FF" : dark ? "#E6E4DD" : "#F8F7F3";
-  const leftFill = accent ? "#0000CC" : dark ? "#BEBBAF" : "#DFDDD6";
-  const rightFill = accent ? "#000099" : dark ? "#918E86" : "#CBC8BF";
-  const stroke = accent ? "#0000CC" : dark ? "#252524" : "#9C9991";
-
+/* Signature HaloDot (#0000FF dot + radial pulsing ring) */
+function HaloDot({ className = "", dark = false }) {
   return (
-    <g transform={`translate(${x}, ${y})`}>
-      <polygon
-        points={`0,${-size} ${w},${-h} 0,0 ${-w},${-h}`}
-        fill={topFill}
-        stroke={stroke}
-        strokeWidth="0.7"
+    <span className={cx("relative inline-block h-2.5 w-2.5 align-baseline", className)} aria-hidden="true">
+      <span
+        className={cx(
+          "halo-pulse pointer-events-none absolute left-1/2 top-1/2 h-6 w-6 rounded-full border",
+          dark ? "border-[#7B8BFF]" : "border-brand"
+        )}
       />
-      <polygon
-        points={`${-w},${-h} 0,0 0,${size} ${-w},${h}`}
-        fill={leftFill}
-        stroke={stroke}
-        strokeWidth="0.7"
+      <span
+        className={cx(
+          "block h-full w-full rounded-full",
+          dark ? "bg-[#7B8BFF]" : "bg-brand"
+        )}
       />
-      <polygon
-        points={`${w},${-h} 0,0 0,${size} ${w},${h}`}
-        fill={rightFill}
-        stroke={stroke}
-        strokeWidth="0.7"
-      />
-    </g>
+    </span>
   );
 }
 
-function IsoCluster({ cx: originX, cy: originY, size = 14, dark = false, accentCenter = false }) {
-  const coords = [];
-  for (let z = 0; z < 3; z++) {
-    for (let x = 0; x < 3; x++) {
-      for (let y = 0; y < 3; y++) {
-        if (x === 1 && y === 1 && z === 1) continue;
-        const isoX = originX + (x - y) * size * 0.88;
-        const isoY = originY + (x + y) * size * 0.5 - z * size * 0.96;
-        const isTopFront = x === 2 && y === 2 && z === 2;
-        coords.push({ isoX, isoY, depth: x + y + z * 0.1, isTopFront });
-      }
-    }
-  }
-  coords.sort((a, b) => a.depth - b.depth);
-
+/* Continuous vertical blue tether divider between chapters */
+function BlueTether({ dark = false, heightClass = "h-20 md:h-24" }) {
   return (
-    <g>
-      {coords.map((c, idx) => (
-        <IsoCube
-          key={idx}
-          x={c.isoX}
-          y={c.isoY}
-          size={size}
-          dark={dark}
-          accent={accentCenter && c.isTopFront}
-        />
-      ))}
-    </g>
-  );
-}
-
-/* ════════════════════════════════════════════════════════════
-   SCENE 1 — ARCHITECTURAL HERO (Clean, zero clipping, smooth scroll exit)
-   ════════════════════════════════════════════════════════════ */
-function HeroScene({ isDark, navigate }) {
-  const containerRef = useRef(null);
-  const [heroReticle, setHeroReticle] = useState(false);
-  const { scrollYProgress } = useScroll({
-    target: containerRef,
-    offset: ["start start", "end start"],
-  });
-  const smooth = useSpring(scrollYProgress, SPRING_CFG);
-
-  // Subtle horizontal parallax on scroll (never clips or scrambles letters)
-  const scatterShiftX = useTransform(smooth, [0, 0.85], [0, 72]);
-  const midClusterX = useTransform(smooth, [0, 0.85], [0, 36]);
-  const pathDraw = useTransform(smooth, [0, 0.6], [0.28, 1]);
-  const rightClusterScale = useTransform(smooth, [0, 0.7], [0.97, 1.05]);
-
-  const lineMuted = isDark ? "#41403E" : "#BDBAB3";
-  const scattered = [
-    { x: 64, y: 66, s: 12 },
-    { x: 114, y: 112, s: 11 },
-    { x: 156, y: 58, s: 13 },
-    { x: 202, y: 130, s: 12 },
-    { x: 255, y: 86, s: 13, accent: true },
-    { x: 308, y: 136, s: 11 },
-    { x: 364, y: 74, s: 13 },
-    { x: 418, y: 118, s: 12 },
-  ];
-
-  return (
-    <section
-      ref={containerRef}
-      className={cx("relative border-b bg-canvas dark:bg-canvas-dark", HAIRLINE)}
-    >
-      <div className="mx-auto flex min-h-[calc(100dvh-58px)] w-full max-w-[1280px] flex-col justify-between px-5 pt-10 pb-8 md:px-8 md:pt-14 md:pb-10 xl:px-10">
-        {/* Top staggered headline + right #0000FF vertical-rule callout */}
-        <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-[1.35fr_0.65fr]">
-          <h1
-            className={cx(
-              "font-display text-[clamp(2.5rem,5.6vw,4.85rem)] font-medium leading-[0.95] tracking-[-0.035em]",
-              INK
-            )}
-          >
-            <motion.span
-              initial={{ opacity: 0, y: 18 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.55, ease: EASE_OUT }}
-              className="block"
-            >
-              Buat data
-            </motion.span>
-            <motion.span
-              initial={{ opacity: 0, y: 22 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.55, delay: 0.08, ease: EASE_OUT }}
-              className="block md:pl-[11%]"
-            >
-              pemahaman
-            </motion.span>
-            <motion.span
-              initial={{ opacity: 0, y: 26 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.55, delay: 0.16, ease: EASE_OUT }}
-              className="block md:pl-[4%]"
-            >
-              mudah dibaca<span className="text-brand">.</span>
-            </motion.span>
-          </h1>
-
-          <motion.div
-            initial={{ opacity: 0, y: 16 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.55, delay: 0.2, ease: EASE_OUT }}
-            className="flex flex-col gap-5 border-l-2 border-brand pl-5 lg:mt-3"
-          >
-            <p className={cx("text-[15.5px] font-medium leading-[1.55]", INK)}>
-              Lihat konsep mana yang sudah kokoh dan mana yang rapuh, ditelusuri dari setiap jawaban sampai ke akar prasyaratnya.
-            </p>
-            <div className="flex flex-wrap items-center gap-3">
-              <PrimaryButton
-                size="md"
-                onClick={() => navigate("/register")}
-                iconRight={<IconArrowRight size={15} />}
-              >
-                Mulai sekarang
-              </PrimaryButton>
-              <OutlineButton size="md" onClick={() => navigate("/login")}>
-                Masuk
-              </OutlineButton>
-            </div>
-          </motion.div>
-        </div>
-
-        {/* Horizontal Isometric Cube Assembly Band */}
-        <div className="my-6 md:my-8">
-          <svg
-            viewBox="0 0 920 205"
-            className="h-auto w-full"
-            role="img"
-            aria-label="Diagram alur pemetaan jawaban tersebar menjadi struktur penguasaan konsep"
-          >
-            <line
-              x1="20"
-              y1="104"
-              x2="900"
-              y2="104"
-              stroke={lineMuted}
-              strokeWidth="0.75"
-              strokeDasharray="3 4"
-            />
-
-            <motion.path
-              d="M 156 58 L 255 86 L 364 74 L 540 104 L 725 104"
-              fill="none"
-              stroke="#0000FF"
-              strokeWidth="1.35"
-              style={{ pathLength: pathDraw }}
-            />
-            <path
-              d="M 114 112 L 202 130 L 308 136 L 418 118 L 540 104"
-              fill="none"
-              stroke={lineMuted}
-              strokeWidth="1"
-            />
-
-            <motion.g style={{ x: scatterShiftX }}>
-              {scattered.map((c, idx) => (
-                <IsoCube key={idx} x={c.x} y={c.y} size={c.s} dark={isDark} accent={c.accent} />
-              ))}
-              <circle cx="255" cy="86" r="3.5" fill="#0000FF" />
-            </motion.g>
-
-            <motion.g style={{ x: midClusterX }}>
-              <g transform="translate(525, 108)">
-                <IsoCube x={-16} y={-8} size={13} dark={isDark} />
-                <IsoCube x={16} y={-8} size={13} dark={isDark} />
-                <IsoCube x={0} y={14} size={13} dark={isDark} accent />
-                <IsoCube x={0} y={-20} size={13} dark={isDark} />
-              </g>
-              <circle cx="628" cy="104" r="3.5" fill="#0000FF" />
-            </motion.g>
-
-            {/* Right structured 3x3x3 mastery cube + hover reticle */}
-            <motion.g
-              style={{ scale: rightClusterScale, transformOrigin: "760px 104px" }}
-              onMouseEnter={() => setHeroReticle(true)}
-              onMouseLeave={() => setHeroReticle(false)}
-              className="cursor-pointer"
-            >
-              <rect x="695" y="28" width="130" height="148" fill="transparent" />
-              <IsoCluster cx={760} cy={104} size={15} dark={isDark} accentCenter />
-              <g
-                style={{ opacity: heroReticle ? 1 : 0.45, transition: "opacity 220ms ease-out" }}
-                stroke="#0000FF"
-                strokeWidth="1.4"
-                fill="none"
-              >
-                <path d="M 702 44 L 702 34 L 712 34" />
-                <path d="M 818 44 L 818 34 L 808 34" />
-                <path d="M 702 158 L 702 168 L 712 168" />
-                <path d="M 818 158 L 818 168 L 808 168" />
-              </g>
-              <g
-                style={{
-                  opacity: heroReticle ? 1 : 0,
-                  transform: heroReticle ? "translateY(0px)" : "translateY(4px)",
-                  transition: "opacity 200ms ease-out, transform 200ms ease-out",
-                }}
-              >
-                <rect
-                  x="676"
-                  y="6"
-                  width="168"
-                  height="22"
-                  rx="2"
-                  fill={isDark ? "#2A2A28" : "#F8F7F3"}
-                  stroke="#0000FF"
-                  strokeWidth="0.9"
-                />
-                <rect x="684" y="14" width="6" height="6" fill="#0000FF" />
-                <text
-                  x="696"
-                  y="20.5"
-                  className="font-mono text-[9.5px] font-semibold"
-                  fill={isDark ? "#E6E4DD" : "#1C1B1A"}
-                >
-                  WEB DEV · 56 KONSEP · AKTIF
-                </text>
-              </g>
-            </motion.g>
-          </svg>
-        </div>
-
-        {/* Bottom IN / OUT metadata rail */}
-        <div
-          className={cx(
-            "flex flex-wrap items-center justify-between gap-4 border-t pt-3.5 font-mono text-[11.5px]",
-            HAIRLINE,
-            MUTED
-          )}
-        >
-          <div className="flex items-center gap-2">
-            <span className="h-1.5 w-1.5 rounded-full bg-brand" aria-hidden="true" />
-            <span>IN / JAWABAN &amp; BUKTI ASESMEN</span>
-          </div>
-          <div className="flex items-center gap-2">
-            <span>OUT / AKAR KONSEP &amp; REMEDIASI</span>
-            <span className="h-1.5 w-1.5 bg-brand" aria-hidden="true" />
-          </div>
-        </div>
-      </div>
-    </section>
-  );
-}
-
-/* ════════════════════════════════════════════════════════════
-   SCENE 2 — SINGLE CENTERED #0000FF THREAD + MISSION + 3x3x3 CUBE
-   ════════════════════════════════════════════════════════════ */
-function CubeNarrativeScene({ isDark }) {
-  const ref = useRef(null);
-  const { scrollYProgress } = useScroll({
-    target: ref,
-    offset: ["start 85%", "end 30%"],
-  });
-  const smooth = useSpring(scrollYProgress, SPRING_CFG);
-
-  const cubeScale = useTransform(smooth, [0.15, 0.55, 0.95], [0.88, 1.05, 0.96]);
-  const cubeY = useTransform(smooth, [0.1, 0.9], [16, -16]);
-
-  return (
-    <section ref={ref} className={cx("relative border-b bg-canvas dark:bg-canvas-dark", HAIRLINE)}>
-      <div className="mx-auto max-w-[1280px] px-5 pb-20 md:px-8 md:pb-28 xl:px-10">
-        {/* Continuous centered #0000FF vertical thread entering from Hero */}
-        <div className="flex flex-col items-center" aria-hidden="true">
-          <span className="h-16 w-px bg-brand md:h-24" />
-          <span className="h-2.5 w-2.5 rounded-full bg-brand" />
-        </div>
-
-        {/* Centered Editorial Mission Statement */}
-        <motion.p
-          initial={{ opacity: 0.35, y: 18 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, amount: 0.3 }}
-          transition={{ duration: 0.6, ease: EASE_OUT }}
-          className={cx(
-            "mx-auto mt-10 max-w-3xl text-center font-display text-[clamp(1.6rem,3.3vw,2.6rem)] font-medium leading-[1.22] tracking-[-0.025em]",
-            INK
-          )}
-        >
-          Xolearn membangun{" "}
-          <span className="text-brand">lapisan diagnostik</span> agar setiap siswa dan pengajar
-          memahami akar penguasaan konsep di balik setiap nilai asesmen.
-        </motion.p>
-
-        {/* Centered vertical connector down to the 3x3x3 Cube */}
-        <div className="my-10 flex flex-col items-center md:my-14" aria-hidden="true">
-          <span className="h-14 w-px bg-brand md:h-20" />
-          <span className="h-2 w-2 rounded-full bg-brand" />
-        </div>
-
-        {/* Symmetrical 3-column Cube Narrative */}
-        <div className="grid grid-cols-1 items-center gap-8 md:grid-cols-[1fr_auto_1fr] md:gap-12">
-          <motion.p
-            initial={{ opacity: 0, x: -20 }}
-            whileInView={{ opacity: 1, x: 0 }}
-            viewport={{ once: true, amount: 0.35 }}
-            transition={{ duration: 0.55, ease: EASE_OUT }}
-            className={cx("text-[18px] leading-[1.5] md:text-right md:text-[20px]", MUTED)}
-          >
-            Xolearn memetakan{" "}
-            <strong className={cx("font-semibold", INK)}>penguasaan konsep secara utuh</strong>{" "}
-            di seluruh level dan topik kurikulum
-          </motion.p>
-
-          <motion.div
-            style={{ scale: cubeScale, y: cubeY }}
-            className="mx-auto w-[190px] will-change-transform md:w-[225px]"
-            aria-hidden="true"
-          >
-            <svg viewBox="0 0 220 200" className="h-auto w-full">
-              <IsoCluster cx={110} cy={104} size={18} dark={isDark} accentCenter />
-            </svg>
-          </motion.div>
-
-          <motion.p
-            initial={{ opacity: 0, x: 20 }}
-            whileInView={{ opacity: 1, x: 0 }}
-            viewport={{ once: true, amount: 0.35 }}
-            transition={{ duration: 0.55, delay: 0.08, ease: EASE_OUT }}
-            className={cx("text-[18px] leading-[1.5] md:text-[20px]", MUTED)}
-          >
-            dan menautkan setiap kesalahan kembali ke{" "}
-            <strong className={cx("font-semibold", INK)}>prasyarat dan bukti jawaban</strong>{" "}
-            di baliknya.
-          </motion.p>
-        </div>
-      </div>
-    </section>
-  );
-}
-
-/* ════════════════════════════════════════════════════════════
-   SCENE 3 — PINNED LINEAGE INSPECTOR (Dead-level flat, 100% readable)
-   ════════════════════════════════════════════════════════════ */
-function LineageInspectorScene() {
-  const containerRef = useRef(null);
-  const [activeLineage, setActiveLineage] = useState(0);
-  const { scrollYProgress } = useScroll({
-    target: containerRef,
-    offset: ["start start", "end end"],
-  });
-  const smooth = useSpring(scrollYProgress, SPRING_CFG);
-
-  useMotionValueEvent(scrollYProgress, "change", (latest) => {
-    if (typeof window !== "undefined" && window.innerWidth < 1024) return;
-    const idx = Math.min(LINEAGE_STEPS.length - 1, Math.max(0, Math.floor(latest * LINEAGE_STEPS.length)));
-    setActiveLineage((prev) => (prev === idx ? prev : idx));
-  });
-
-  const currentLineage = LINEAGE_STEPS[activeLineage] || LINEAGE_STEPS[0];
-
-  return (
-    <section ref={containerRef} className={cx("relative border-b bg-canvas dark:bg-canvas-dark lg:h-[250vh]", HAIRLINE)}>
-      <div className="lg:sticky lg:top-[58px] lg:flex lg:min-h-[calc(100dvh-58px)] lg:items-center">
-        <div className="mx-auto w-full max-w-[1280px] px-5 py-16 md:px-8 lg:py-8 xl:px-10">
-          <div className="flex flex-wrap items-end justify-between gap-4">
-            <h2
-              className={cx(
-                "font-display text-[clamp(2rem,4.1vw,3.25rem)] font-medium leading-[1.02] tracking-[-0.03em]",
-                INK
-              )}
-            >
-              <span className="block">Setiap jawaban</span>
-              <span className="block">
-                punya alamat konsep<span className="text-brand">.</span>
-              </span>
-            </h2>
-            <span className={cx("hidden font-mono text-[12px] lg:inline", MUTED)}>
-              Gulir atau klik baris 1 → 5
-            </span>
-          </div>
-
-          <div className="mt-8 grid grid-cols-1 items-start gap-8 lg:grid-cols-[1.45fr_0.55fr] lg:gap-10">
-            {/* Dead-level Elevated Corner-Ticked Inspector Frame */}
-            <div className={cx("corner-ticks border bg-surface dark:bg-surface-dark", HAIRLINE)}>
-              {/* Top breadcrumb + continuous scroll progress bar */}
-              <div className={cx("relative border-b px-4 py-2.5 font-mono text-[12px]", HAIRLINE, MUTED)}>
-                <div className="flex items-center justify-between gap-3">
-                  <span className="truncate">{currentLineage.breadcrumb}</span>
-                  <span className="shrink-0 font-semibold text-accent">
-                    {currentLineage.step} / {LINEAGE_STEPS.length}
-                  </span>
-                </div>
-                <motion.div
-                  style={{ scaleX: smooth }}
-                  className="absolute inset-x-0 bottom-0 hidden h-[2px] origin-left bg-brand lg:block"
-                  aria-hidden="true"
-                />
-              </div>
-
-              <div className="grid grid-cols-1 md:grid-cols-[0.44fr_0.56fr]">
-                {/* Left 5-step vertical trace list */}
-                <div
-                  className={cx("border-b md:border-b-0 md:border-r", HAIRLINE)}
-                  role="tablist"
-                  aria-label="Jalur penelusuran konsep"
-                >
-                  {LINEAGE_STEPS.map((item, idx) => {
-                    const isActive = idx === activeLineage;
-                    return (
-                      <button
-                        key={item.step}
-                        type="button"
-                        role="tab"
-                        aria-selected={isActive}
-                        onClick={() => setActiveLineage(idx)}
-                        className={cx(
-                          "relative flex min-h-[52px] w-full items-center justify-between gap-3 border-b px-4 py-3 text-left transition-colors last:border-b-0",
-                          HAIRLINE
-                        )}
-                      >
-                        {isActive ? (
-                          <motion.span
-                            layoutId="lineageActiveBg"
-                            transition={{ duration: 0.24, ease: EASE_OUT }}
-                            className="pointer-events-none absolute inset-0 border-l-2 border-l-brand bg-brand/[0.08] dark:bg-brand/20"
-                            aria-hidden="true"
-                          />
-                        ) : null}
-                        <span className="relative z-10 flex min-w-0 items-center gap-3">
-                          <span
-                            className={cx(
-                              "font-mono text-[12px] font-semibold tabular-nums",
-                              isActive ? "text-accent" : MUTED
-                            )}
-                          >
-                            {item.step}
-                          </span>
-                          <span
-                            className={cx(
-                              "truncate text-[13.5px] font-semibold",
-                              isActive ? INK : MUTED
-                            )}
-                          >
-                            {item.name}
-                          </span>
-                        </span>
-                        <span
-                          className={cx(
-                            "relative z-10 shrink-0 font-mono text-[12px] font-semibold tabular-nums",
-                            isActive ? "text-accent" : MUTED
-                          )}
-                        >
-                          {item.value}
-                        </span>
-                      </button>
-                    );
-                  })}
-                </div>
-
-                {/* Right detail inspector pane */}
-                <div className="flex flex-col justify-between p-5">
-                  <div>
-                    <div className={cx("font-mono text-[12px]", MUTED)}>
-                      {currentLineage.eyebrow}
-                    </div>
-                    <div
-                      className={cx(
-                        "mt-2 font-display text-[36px] font-medium leading-none tabular-nums md:text-[42px]",
-                        INK
-                      )}
-                    >
-                      <RollingBigNumber value={currentLineage.bigNum} />
-                    </div>
-
-                    <div className={cx("mt-5 grid grid-cols-3 gap-x-4 gap-y-3 border-t pt-4", HAIRLINE)}>
-                      {currentLineage.meta.map((m) => (
-                        <div key={m.k} className="min-w-0">
-                          <div className={cx("font-mono text-[11px]", MUTED)}>{m.k}</div>
-                          <div className={cx("mt-0.5 truncate text-[12.5px] font-semibold", INK)}>
-                            {m.v}
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-
-                  {/* 4-row raw evidence preview */}
-                  <div className={cx("mt-5 border-t pt-4", HAIRLINE)}>
-                    <div className="flex flex-col font-mono text-[12px]">
-                      {EVIDENCE_ROWS.map((row, rIdx) => {
-                        const isHi = rIdx === currentLineage.activeRow;
-                        return (
-                          <div
-                            key={row.id}
-                            className={cx(
-                              "relative grid grid-cols-[28px_1fr_auto_auto] items-center gap-3 px-2.5 py-1.5 transition-colors",
-                              isHi ? "text-ink dark:text-ink-dark" : "text-muted dark:text-muted-dark"
-                            )}
-                          >
-                            {isHi ? (
-                              <motion.span
-                                layoutId="evidenceActiveRow"
-                                transition={{ duration: 0.24, ease: EASE_OUT }}
-                                className="pointer-events-none absolute inset-0 border-l-2 border-l-brand bg-brand/[0.08] dark:bg-brand/20"
-                                aria-hidden="true"
-                              />
-                            ) : null}
-                            <span className="relative z-10 tabular-nums opacity-70">{row.id}</span>
-                            <span className="relative z-10 truncate font-sans text-[12.5px] font-medium">
-                              {row.concept}
-                            </span>
-                            <span className={cx("relative z-10 text-[11px] font-semibold", isHi ? "text-accent" : "")}>
-                              {row.result}
-                            </span>
-                            <span className="relative z-10 tabular-nums">{row.score}</span>
-                          </div>
-                        );
-                      })}
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            {/* Right narration sidebar — always 100% crisp & readable */}
-            <AnimatePresence mode="wait">
-              <motion.div
-                key={currentLineage.step}
-                initial={{ opacity: 0, y: 8 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -6 }}
-                transition={{ duration: 0.22, ease: EASE_OUT }}
-                className="flex flex-col gap-3 lg:pt-2"
-              >
-                <span className="font-mono text-[13px] font-semibold text-accent">
-                  {currentLineage.step} / {LINEAGE_STEPS.length}
-                </span>
-                <h3 className={cx("font-display text-[22px] font-semibold leading-snug", INK)}>
-                  {currentLineage.narrativeTitle}
-                </h3>
-                <p className={cx("text-[14.5px] leading-relaxed", MUTED)}>
-                  {currentLineage.narrativeBody}
-                </p>
-                <div className={cx("mt-3 border-t pt-4 font-mono text-[12px]", HAIRLINE, MUTED)}>
-                  Ilustrasi alur pelacakan konsep dari hasil asesmen Xolearn.
-                </div>
-              </motion.div>
-            </AnimatePresence>
-          </div>
-        </div>
-      </div>
-    </section>
-  );
-}
-
-/* ════════════════════════════════════════════════════════════
-   SCENE 4 — PINNED LIVING CONCEPT GRAPH + EAGER PRELOADED CAPTURES
-   ════════════════════════════════════════════════════════════ */
-function LivingGraphScene({ isDark }) {
-  const containerRef = useRef(null);
-  const [activeGraphStage, setActiveGraphStage] = useState(0);
-  const { scrollYProgress } = useScroll({
-    target: containerRef,
-    offset: ["start start", "end end"],
-  });
-
-  useMotionValueEvent(scrollYProgress, "change", (latest) => {
-    if (typeof window !== "undefined" && window.innerWidth < 1024) return;
-    const idx = Math.min(GRAPH_STAGES.length - 1, Math.max(0, Math.floor(latest * GRAPH_STAGES.length)));
-    setActiveGraphStage((prev) => (prev === idx ? prev : idx));
-  });
-
-  const currentStage = GRAPH_STAGES[activeGraphStage] || GRAPH_STAGES[0];
-  const stageFraction = activeGraphStage / (GRAPH_STAGES.length - 1);
-
-  return (
-    <section
-      ref={containerRef}
-      className={cx("relative border-b bg-cell dark:bg-cell-dark lg:h-[260vh]", HAIRLINE)}
-    >
-      <div className="lg:sticky lg:top-[58px] lg:flex lg:min-h-[calc(100dvh-58px)] lg:items-center">
-        <div className="mx-auto w-full max-w-[1280px] px-5 py-16 md:px-8 lg:py-8 xl:px-10">
-          {/* Clean staggered headline + right callout */}
-          <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[1.25fr_0.75fr]">
-            <h2
-              className={cx(
-                "font-display text-[clamp(1.85rem,4vw,3.3rem)] font-medium leading-[0.98] tracking-[-0.03em]",
-                INK
-              )}
-            >
-              <span className="block">Xolearn mulai</span>
-              <span className="block md:pl-[8%]">
-                saat nilai akhir berhenti<span className="text-brand">.</span>
-              </span>
-            </h2>
-            <p className={cx("border-l-2 border-brand pl-4 text-[14.5px] leading-relaxed lg:mt-1", MUTED)}>
-              Nilai ujian konvensional berhenti di persentase total. Xolearn menghubungkan seluruh konsep kurikulum menjadi satu graf prasyarat yang hidup.
-            </p>
-          </div>
-
-          {/* Aligned 2-Column Visual Stage (Graph left + Eager Crossfade Capture right) */}
-          <div className="mt-7 grid grid-cols-1 items-stretch gap-6 lg:grid-cols-2 lg:gap-7">
-            {/* Left: Radial Concept Graph with clean top bar (zero overlapping text!) */}
-            <div className={cx("corner-ticks flex flex-col border bg-surface dark:bg-surface-dark", HAIRLINE)}>
-              <div className={cx("flex items-center justify-between gap-2 border-b px-4 py-2.5 font-mono text-[11.5px]", HAIRLINE, MUTED)}>
-                <span>KONSEP → 1 GRAF PRASYARAT</span>
-                <span className="inline-flex items-center gap-1.5 font-semibold text-accent">
-                  <span className="h-1.5 w-1.5 rounded-full bg-brand" aria-hidden="true" />
-                  {currentStage.telemetry}
-                </span>
-              </div>
-
-              <div className="flex flex-1 items-center justify-center p-4 md:p-5">
-                <svg
-                  viewBox="0 0 620 315"
-                  className="h-auto w-full"
-                  role="img"
-                  aria-label="Graf konsep kurikulum yang terhubung ke inti prasyarat"
-                >
-                  {/* Cross-cluster prerequisite edges (illuminate at stages 4-5) */}
-                  <motion.line
-                    x1={GRAPH_SATELLITES[0].x}
-                    y1={GRAPH_SATELLITES[0].y}
-                    x2={GRAPH_SATELLITES[2].x}
-                    y2={GRAPH_SATELLITES[2].y}
-                    stroke="#0000FF"
-                    strokeWidth="1.1"
-                    strokeDasharray="3 3"
-                    initial={false}
-                    animate={{ opacity: activeGraphStage >= 3 ? 0.7 : 0 }}
-                    transition={{ duration: 0.3, ease: EASE_OUT }}
-                  />
-                  <motion.line
-                    x1={GRAPH_SATELLITES[3].x}
-                    y1={GRAPH_SATELLITES[3].y}
-                    x2={GRAPH_SATELLITES[5].x}
-                    y2={GRAPH_SATELLITES[5].y}
-                    stroke="#0000FF"
-                    strokeWidth="1.1"
-                    strokeDasharray="3 3"
-                    initial={false}
-                    animate={{ opacity: activeGraphStage >= 3 ? 0.7 : 0 }}
-                    transition={{ duration: 0.3, ease: EASE_OUT }}
-                  />
-
-                  {GRAPH_SATELLITES.map((sat) => {
-                    const isLit = currentStage.activeNodes.includes(sat.id);
-                    const mx = (310 + sat.x) / 2;
-                    const my = (162 + sat.y) / 2;
-                    return (
-                      <g key={sat.id}>
-                        <line
-                          x1="310"
-                          y1="162"
-                          x2={sat.x}
-                          y2={sat.y}
-                          stroke={isDark ? "#383836" : "#C7C4BE"}
-                          strokeWidth="0.9"
-                        />
-                        <motion.line
-                          x1="310"
-                          y1="162"
-                          x2={sat.x}
-                          y2={sat.y}
-                          stroke="#0000FF"
-                          strokeWidth="1.6"
-                          initial={false}
-                          animate={{ pathLength: isLit ? 1 : 0, opacity: isLit ? 1 : 0 }}
-                          transition={{ duration: 0.32, ease: EASE_OUT }}
-                        />
-                        <motion.circle
-                          cx={mx}
-                          cy={my}
-                          r="3.2"
-                          fill="#0000FF"
-                          initial={false}
-                          animate={{ scale: isLit ? 1 : 0, opacity: isLit ? 1 : 0 }}
-                          transition={{ duration: 0.22 }}
-                        />
-                        <IsoCube x={sat.x} y={sat.y} size={13} dark={isDark} accent={isLit} />
-                        <text
-                          x={sat.x}
-                          y={sat.y + 28}
-                          textAnchor="middle"
-                          className="font-mono text-[11px] font-medium"
-                          style={{
-                            fill: isLit
-                              ? isDark
-                                ? "#E6E4DD"
-                                : "#1C1B1A"
-                              : isDark
-                              ? "#A6A39B"
-                              : "#585753",
-                          }}
-                        >
-                          {sat.label}
-                        </text>
-                      </g>
-                    );
-                  })}
-                  <IsoCluster cx={310} cy={170} size={15} dark={isDark} accentCenter />
-                </svg>
-              </div>
-            </div>
-
-            {/* Right: Preloaded Eager Crossfading App Capture (NEVER blank gray!) */}
-            <div className="flex flex-col gap-3">
-              <div className={cx("corner-ticks flex flex-1 flex-col overflow-hidden border bg-surface dark:bg-surface-dark", HAIRLINE)}>
-                <div className={cx("flex items-center justify-between border-b px-4 py-2.5 font-mono text-[11.5px]", HAIRLINE, MUTED)}>
-                  <span>0{activeGraphStage + 1} / {currentStage.label}</span>
-                  <span className="text-accent">tangkapan aplikasi</span>
-                </div>
-                <div className="relative aspect-[16/10] w-full flex-1 overflow-hidden bg-canvas dark:bg-canvas-dark">
-                  {GRAPH_STAGES.map((stage, idx) => {
-                    const src = isDark ? stage.photo.dark : stage.photo.light;
-                    const isVisible = idx === activeGraphStage;
-                    return (
-                      <img
-                        key={stage.key}
-                        src={src}
-                        alt={stage.photo.alt}
-                        loading="eager"
-                        decoding="sync"
-                        aria-hidden={!isVisible}
-                        className={cx(
-                          "absolute inset-0 h-full w-full object-cover object-top transition-opacity duration-300 ease-out",
-                          isVisible ? "opacity-100" : "pointer-events-none opacity-0"
-                        )}
-                      />
-                    );
-                  })}
-                </div>
-              </div>
-
-              <div className="px-0.5">
-                <h3 className={cx("font-display text-[17.5px] font-semibold", INK)}>
-                  {currentStage.title}
-                </h3>
-                <p className={cx("mt-1 text-[13.5px] leading-relaxed", MUTED)}>
-                  {currentStage.desc}
-                </p>
-              </div>
-            </div>
-          </div>
-
-          {/* Bottom 5-Stage Horizontal #0000FF Progress Rail */}
-          <div className="mt-7">
-            <div className="relative h-[2px] w-full bg-hairline dark:bg-hairline-dark">
-              <motion.div
-                className="h-full origin-left bg-brand"
-                animate={{ scaleX: stageFraction }}
-                transition={{ duration: 0.3, ease: EASE_OUT }}
-              />
-            </div>
-
-            <div className="mt-3 grid grid-cols-5 gap-2" role="tablist" aria-label="Tahapan siklus diagnostik">
-              {GRAPH_STAGES.map((stage, idx) => {
-                const isActive = idx === activeGraphStage;
-                const isDone = idx <= activeGraphStage;
-                return (
-                  <button
-                    key={stage.key}
-                    type="button"
-                    role="tab"
-                    aria-selected={isActive}
-                    onClick={() => setActiveGraphStage(idx)}
-                    className="group flex flex-col items-start gap-2 py-1 text-left"
-                  >
-                    <span
-                      className={cx(
-                        "h-2 w-2 rounded-full transition-transform duration-200",
-                        isDone ? "bg-brand" : "bg-rule dark:bg-rule-dark",
-                        isActive && "scale-125"
-                      )}
-                      aria-hidden="true"
-                    />
-                    <span
-                      className={cx(
-                        "text-[12.5px] font-semibold md:text-[13.5px]",
-                        isActive ? INK : MUTED
-                      )}
-                    >
-                      {stage.label}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-        </div>
-      </div>
-    </section>
-  );
-}
-
-/* ════════════════════════════════════════════════════════════
-   SCENE 5 — CLEAN BRIDGE + HIGH-CONTRAST DARK ARCHITECTURAL SPINE
-   ════════════════════════════════════════════════════════════ */
-function DarkSpineScene({ spineRef }) {
-  const { scrollYProgress: spineProgress } = useScroll({
-    target: spineRef,
-    offset: ["start 75%", "end 70%"],
-  });
-  const spineScale = useSpring(spineProgress, SPRING_CFG);
-
-  return (
-    <>
-      {/* Clean, always-connected vertical thread bridge into Dark Band */}
-      <div
-        className="flex flex-col items-center bg-canvas py-12 dark:bg-canvas-dark"
-        aria-hidden="true"
-      >
-        <span className="h-20 w-px bg-brand md:h-24" />
-        <span className="h-2.5 w-2.5 rounded-full bg-brand" />
-      </div>
-
-      {/* Deep Matte Charcoal Architectural Band */}
-      <section ref={spineRef} className="band-dark relative border-t border-hairline-dark">
-        <div className="mx-auto max-w-[1280px] px-5 py-20 md:px-8 md:py-24 xl:px-10">
-          <div className="grid grid-cols-1 gap-5 md:grid-cols-[0.38fr_0.62fr] md:items-end">
-            <span className="font-mono text-[12px] font-semibold tracking-[0.04em] text-[#8E9BFF]">
-              ARSITEKTUR &amp; TRANSPARANSI
-            </span>
-            <h2 className="font-display text-[clamp(1.9rem,4vw,3.15rem)] font-medium leading-[1.06] text-ink-dark">
-              Setiap kesimpulan diagnostik punya sumber yang jelas<span className="text-brand">.</span>
-            </h2>
-          </div>
-
-          <div className="relative mt-14">
-            {/* Scroll-drawn central #0000FF data spine spanning full height */}
-            <motion.div
-              style={{ scaleY: spineScale }}
-              className="pointer-events-none absolute top-0 bottom-0 left-1/2 hidden w-px -translate-x-1/2 origin-top bg-brand/80 lg:block"
-              aria-hidden="true"
-            />
-
-            {/* Row 1: Kelebihan (Left) + Crisp 100-Cell Waffle Matrix (Right) */}
-            <div className="grid grid-cols-1 items-start gap-10 pb-14 lg:grid-cols-2 lg:gap-20">
-              <div>
-                <div className="flex items-center gap-2.5">
-                  <span className="h-2 w-2 rounded-full bg-brand" aria-hidden="true" />
-                  <h3 className="flex items-center gap-2 font-display text-[20px] font-semibold text-ink-dark">
-                    <IconCheck size={17} className="text-positive-strong" />
-                    Kelebihan Sistem
-                  </h3>
-                </div>
-                <ul className="mt-5 divide-y divide-hairline-dark border-t border-hairline-dark">
-                  {STRENGTHS.map((text) => (
-                    <li key={text} className="py-4 text-[14px] leading-relaxed text-ink-dark/90">
-                      {text}
-                    </li>
-                  ))}
-                </ul>
-              </div>
-
-              <div className="corner-ticks border border-hairline-dark bg-[#242422] p-6">
-                <div className="flex items-center justify-between gap-2 font-mono text-[11.5px] text-muted-dark">
-                  <span>MATRIKS DISTRIBUSI KONSEP</span>
-                  <span className="text-[#8E9BFF]">ILUSTRASI · 100 UNIT</span>
-                </div>
-
-                <div
-                  className="mt-5 grid grid-cols-10 gap-1.5 sm:grid-cols-20"
-                  aria-label="Ilustrasi matriks distribusi penguasaan konsep"
-                >
-                  {WAFFLE_CELLS.map((kind, i) => (
-                    <span
-                      key={i}
-                      className={cx(
-                        "block aspect-square border",
-                        kind === "mastered"
-                          ? "border-[#2B3BFF] bg-[#0000FF]"
-                          : kind === "progress"
-                          ? "border-[#5E6BFF] bg-[#3B4BFF]/60"
-                          : kind === "gap"
-                          ? "border-[#8E9BFF] bg-[#8E9BFF]/15"
-                          : "border-[#6A6862] bg-transparent"
-                      )}
-                    />
-                  ))}
-                </div>
-
-                <div className="mt-5 flex flex-wrap gap-x-5 gap-y-2 border-t border-hairline-dark pt-4 font-mono text-[11.5px] text-ink-dark/80">
-                  <span className="inline-flex items-center gap-1.5">
-                    <span className="inline-block h-2.5 w-2.5 bg-[#0000FF]" /> Dikuasai
-                  </span>
-                  <span className="inline-flex items-center gap-1.5">
-                    <span className="inline-block h-2.5 w-2.5 border border-[#5E6BFF] bg-[#3B4BFF]/60" /> Dilatih
-                  </span>
-                  <span className="inline-flex items-center gap-1.5">
-                    <span className="inline-block h-2.5 w-2.5 border border-[#8E9BFF] bg-[#8E9BFF]/15" /> Celah aktif
-                  </span>
-                  <span className="inline-flex items-center gap-1.5">
-                    <span className="inline-block h-2.5 w-2.5 border border-[#6A6862]" /> Belum dinilai
-                  </span>
-                </div>
-              </div>
-            </div>
-
-            {/* Row 2: Directed Edge Cube Pair + Keterbatasan */}
-            <div className="grid grid-cols-1 items-start gap-10 border-t border-hairline-dark pt-14 lg:grid-cols-2 lg:gap-20">
-              <div className="corner-ticks border border-hairline-dark bg-[#242422] p-6">
-                <div className="font-mono text-[11.5px] text-[#8E9BFF]">PRIMITIF · RELASI PRASYARAT</div>
-                <svg viewBox="0 0 420 140" className="mt-4 h-auto w-full" aria-hidden="true">
-                  <line
-                    x1="110"
-                    y1="74"
-                    x2="310"
-                    y2="74"
-                    stroke="#0000FF"
-                    strokeWidth="2"
-                  />
-                  <circle cx="175" cy="74" r="3.5" fill="#0000FF" />
-                  <circle cx="245" cy="74" r="3.5" fill="#0000FF" />
-                  <IsoCluster cx={95} cy={78} size={11} dark />
-                  <IsoCluster cx={325} cy={78} size={11} dark accentCenter />
-                </svg>
-                <p className="mt-3 text-[13.5px] leading-relaxed text-muted-dark">
-                  Pemahaman tidak berdiri sendiri. Setiap topik lanjutan bergantung pada penguasaan konsep dasarnya, sehingga remediasi menargetkan sisi yang paling menentukan.
-                </p>
-              </div>
-
-              <div>
-                <div className="flex items-center gap-2.5">
-                  <span className="h-2 w-2 rounded-full bg-rule-dark" aria-hidden="true" />
-                  <h3 className="flex items-center gap-2 font-display text-[20px] font-semibold text-ink-dark">
-                    <IconAlertTriangle size={17} className="text-warning-strong" />
-                    Keterbatasan yang Perlu Diketahui
-                  </h3>
-                </div>
-                <ul className="mt-5 divide-y divide-hairline-dark border-t border-hairline-dark">
-                  {LIMITATIONS.map((text) => (
-                    <li key={text} className="py-4 text-[14px] leading-relaxed text-muted-dark">
-                      {text}
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-    </>
-  );
-}
-
-/* ════════════════════════════════════════════════════════════
-   SCENE 6 — FULL-BLEED #0000FF FINALE (100% visible, edge-to-edge)
-   ════════════════════════════════════════════════════════════ */
-function ClosingArcScene({ closingRef, navigate }) {
-  const { scrollYProgress } = useScroll({
-    target: closingRef,
-    offset: ["start end", "end end"],
-  });
-  const smooth = useSpring(scrollYProgress, SPRING_CFG);
-  const ringScale = useTransform(smooth, [0, 1], [0.75, 1.15]);
-
-  return (
-    <section
-      ref={closingRef}
-      className="relative overflow-hidden bg-brand text-white"
-    >
-      {/* Subtle architectural concentric rings scaling gently on scroll */}
-      <motion.div
-        style={{ scale: ringScale }}
-        className="pointer-events-none absolute left-1/2 top-1/2 h-[540px] w-[540px] -translate-x-1/2 -translate-y-1/2 rounded-full border border-white/15 will-change-transform md:h-[760px] md:w-[760px]"
-        aria-hidden="true"
-      />
-      <motion.div
-        style={{ scale: ringScale }}
-        className="pointer-events-none absolute left-1/2 top-1/2 h-[340px] w-[340px] -translate-x-1/2 -translate-y-1/2 rounded-full border border-white/12 will-change-transform md:h-[480px] md:w-[480px]"
-        aria-hidden="true"
-      />
-
-      <div className="relative mx-auto max-w-[1280px] px-5 py-24 text-center md:px-8 md:py-32 xl:px-10">
-        <span className="inline-block font-mono text-[12px] font-semibold tracking-[0.08em] text-white/85">
-          MULAI DIAGNOSIS PERTAMA
-        </span>
-
-        <h2 className="mx-auto mt-5 max-w-3xl font-display text-[clamp(2rem,4.5vw,3.55rem)] font-medium leading-[1.06] text-white">
-          Telusuri setiap konsep sampai ke akarnya.
-        </h2>
-
-        <p className="mx-auto mt-4 max-w-xl text-[15px] leading-relaxed text-white/85">
-          Buat akun, kerjakan satu asesmen singkat, dan lihat peta kesenjangan konsep Anda terbentuk secara langsung.
-        </p>
-
-        {/* Crisp corner-bracket CTA bar — guaranteed 100% visible */}
-        <div className="mx-auto mt-9 max-w-md border border-white/40 bg-black/15 p-2.5">
-          <div className="flex flex-col items-stretch justify-center gap-2.5 sm:flex-row sm:items-center">
-            <button
-              type="button"
-              onClick={() => navigate("/register")}
-              className="inline-flex min-h-[48px] flex-1 items-center justify-center gap-2 rounded-[2px] bg-white px-6 text-[14.5px] font-semibold text-brand transition-colors hover:bg-white/90"
-            >
-              <span>Buat Akun Gratis</span>
-              <IconArrowRight size={15} />
-            </button>
-            <button
-              type="button"
-              onClick={() => navigate("/login")}
-              className="inline-flex min-h-[48px] items-center justify-center rounded-[2px] border border-white/55 bg-transparent px-6 text-[14.5px] font-semibold text-white transition-colors hover:border-white hover:bg-white/10"
-            >
-              Masuk
-            </button>
-          </div>
-        </div>
-
-        <p className="mx-auto mt-5 max-w-md font-mono text-[12px] text-white/80">
-          Gratis untuk mulai · Peta kesenjangan langsung terbentuk setelah asesmen pertama.
-        </p>
-      </div>
-    </section>
+    <div className="pointer-events-none flex flex-col items-center py-6" aria-hidden="true">
+      <span className={cx("w-px", heightClass, dark ? "bg-[#7B8BFF]/70" : "bg-brand/70")} />
+      <HaloDot dark={dark} />
+    </div>
   );
 }
 
@@ -1323,24 +85,63 @@ export default function HomePage() {
   const { isDark } = useTheme();
   const { navigate } = useRouter();
   const { setNavbarState, resetNavbarState } = useNavbarControl();
-  const spineRef = useRef(null);
-  const closingRef = useRef(null);
+
   const isAdmin = Array.isArray(user?.roles) && user.roles.includes("ADMIN");
 
-  // Smooth navbar tone adaptation when passing the dark section (never hides abruptly!)
+  // Active chapter & interactive demo state driving the single WebGL Canvas
+  const [activeChapter, setActiveChapter] = useState("hero");
+  const [hoveredCluster, setHoveredCluster] = useState(null);
+  const [hoveredBranch, setHoveredBranch] = useState(null);
+  const [expandedRow, setExpandedRow] = useState("scope");
+  const [pipelineStep, setPipelineStep] = useState(0);
+  const [selectedQueryId, setSelectedQueryId] = useState(GRAPH_QUERIES[0].id);
+  const [archPrimitive, setArchPrimitive] = useState(0);
+  const [proofIdx, setProofIdx] = useState(0);
+  const [hoveredTileIndex, setHoveredTileIndex] = useState(null);
+  const [projected, setProjected] = useState({ hero: [], radial: [] });
+
+  const chapterRefs = useRef({});
+  const registerRef = (name) => (el) => {
+    chapterRefs.current[name] = el;
+  };
+
+  // Detect active chapter by scroll midpoint + sync Navbar theme tone seamlessly
   useEffect(() => {
     if (isAuthenticated) {
       resetNavbarState();
       return undefined;
     }
 
+    const order = [
+      "hero",
+      "radial",
+      "ledger",
+      "pipeline",
+      "ask",
+      "architecture",
+      "connectors",
+      "climax",
+    ];
+
     let rafId = 0;
-    const syncNavbar = () => {
+    const updateActive = () => {
       rafId = 0;
-      const spineEl = spineRef.current;
-      if (!spineEl) return;
-      const spineRect = spineEl.getBoundingClientRect();
-      if (spineRect.top <= 58) {
+      const mid = window.innerHeight * 0.45;
+      let current = "hero";
+      for (const key of order) {
+        const el = chapterRefs.current[key];
+        if (!el) continue;
+        const rect = el.getBoundingClientRect();
+        if (rect.top <= mid) {
+          current = key;
+        }
+      }
+      setActiveChapter((prev) => (prev === current ? prev : current));
+
+      // Keep navbar legible (>=4.5:1) across Warm Cream, Deep Charcoal, and Electric Blue
+      if (current === "climax") {
+        setNavbarState({ hidden: false, tone: "blue" });
+      } else if (current === "architecture" || current === "connectors") {
         setNavbarState({ hidden: false, tone: "dark" });
       } else {
         setNavbarState({ hidden: false, tone: "auto" });
@@ -1348,10 +149,10 @@ export default function HomePage() {
     };
 
     const onScroll = () => {
-      if (!rafId) rafId = window.requestAnimationFrame(syncNavbar);
+      if (!rafId) rafId = window.requestAnimationFrame(updateActive);
     };
 
-    syncNavbar();
+    updateActive();
     window.addEventListener("scroll", onScroll, { passive: true });
     window.addEventListener("resize", onScroll, { passive: true });
     return () => {
@@ -1362,6 +163,7 @@ export default function HomePage() {
     };
   }, [isAuthenticated, setNavbarState, resetNavbarState]);
 
+  // ── Authenticated Quick-Access Home ──
   if (isAuthenticated) {
     const quickLinks = isAdmin
       ? [
@@ -1463,7 +265,7 @@ export default function HomePage() {
 
         <section className="mt-10">
           <div className={cx("flex items-baseline justify-between border-b pb-3.5", HAIRLINE)}>
-            <h2 className={cx("font-display text-[20px] font-semibold", INK)}>Akses Cepat</h2>
+            <h2 className={cx("font-display text-[20px] font-medium", INK)}>Akses Cepat</h2>
             <span className={cx("font-mono text-[12px]", MUTED)}>04 modul</span>
           </div>
           <div className={cx("corner-ticks grid grid-cols-1 border-b border-l sm:grid-cols-2", HAIRLINE)}>
@@ -1472,7 +274,7 @@ export default function HomePage() {
                 key={item.to}
                 to={item.to}
                 className={cx(
-                  "group flex min-h-[132px] flex-col justify-between gap-4 border-r border-t bg-surface p-6 transition-colors hover:bg-cell dark:bg-surface-dark dark:hover:bg-cell-dark",
+                  "group flex min-h-[132px] flex-col justify-between gap-4 border-r border-t bg-cell p-6 transition-colors hover:bg-surface dark:bg-cell-dark dark:hover:bg-surface-dark",
                   HAIRLINE
                 )}
               >
@@ -1483,7 +285,7 @@ export default function HomePage() {
                   </span>
                 </div>
                 <div>
-                  <strong className={cx("flex items-center justify-between gap-2 font-display text-[17px] font-semibold", INK)}>
+                  <strong className={cx("flex items-center justify-between gap-2 font-display text-[17px] font-medium", INK)}>
                     <span>{item.title}</span>
                     <IconArrowRight size={15} className="icon-go-right shrink-0 text-accent" />
                   </strong>
@@ -1497,14 +299,990 @@ export default function HomePage() {
     );
   }
 
+  // ── Unauthenticated 8-Chapter Tactile 3D Blue Experience ──
+  const activeQuery = GRAPH_QUERIES.find((q) => q.id === selectedQueryId) || GRAPH_QUERIES[0];
+  const currentPipeline = PIPELINE_STEPS[pipelineStep] || PIPELINE_STEPS[0];
+  const currentProof = PROOF_NOTES[proofIdx] || PROOF_NOTES[0];
+
+  const isDarkStage =
+    isDark || activeChapter === "architecture" || activeChapter === "connectors";
+  const isClimaxStage = activeChapter === "climax";
+
+  const shellBgClass = isClimaxStage
+    ? "bg-brand text-white"
+    : isDarkStage
+    ? "bg-[#1A1A19] text-[#ECEAE4]"
+    : "bg-[#ECEAE4] text-[#141413]";
+
+  const nodeById = Object.fromEntries(ASK_GRAPH_NODES.map((n) => [n.id, n]));
+
   return (
-    <div className="w-full">
-      <HeroScene isDark={isDark} navigate={navigate} />
-      <CubeNarrativeScene isDark={isDark} />
-      <LineageInspectorScene />
-      <LivingGraphScene isDark={isDark} />
-      <DarkSpineScene spineRef={spineRef} />
-      <ClosingArcScene closingRef={closingRef} navigate={navigate} />
+    <div className={cx("relative w-full transition-colors duration-700 ease-out", shellBgClass)}>
+      {/* SINGLE PERSISTENT WEBGL 3D CANVAS (Master Spec §1 & §5) */}
+      <ExperienceCanvas
+        chapter={activeChapter}
+        isDarkTheme={isDark}
+        hoveredCluster={hoveredCluster}
+        hoveredBranch={hoveredBranch}
+        pipelineStep={pipelineStep}
+        archPrimitive={archPrimitive}
+        hoveredTileIndex={hoveredTileIndex}
+        onProjectedAnchors={setProjected}
+      />
+
+      {/* DOM Content Layer sitting cleanly above persistent WebGL Canvas */}
+      <div className="relative z-[2]">
+        {/* ════════════════════════════════════════════════════════
+            CHAPTER 1 — HERO: CHAOS TO ORDER (Staircase + 3D Clusters)
+            ════════════════════════════════════════════════════════ */}
+        <section
+          ref={registerRef("hero")}
+          className="relative mx-auto flex min-h-[calc(100dvh-58px)] max-w-[1280px] flex-col justify-between px-5 pt-8 pb-8 md:px-8 md:pt-12 md:pb-10 xl:px-10"
+        >
+          {/* Staircase Headline + Top-Right Blue-Rule Callout */}
+          <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-[1.35fr_0.65fr]">
+            <h1 className="font-display text-[clamp(2.5rem,5.4vw,4.9rem)] font-medium leading-[0.95] tracking-[-0.04em]">
+              <motion.span
+                initial={{ opacity: 0, y: 18 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.55, ease: EASE_INERTIAL }}
+                className="block"
+              >
+                Buat
+              </motion.span>
+              <motion.span
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.55, delay: 0.06, ease: EASE_INERTIAL }}
+                className="block md:pl-[10%]"
+              >
+                data pemahaman
+              </motion.span>
+              <motion.span
+                initial={{ opacity: 0, y: 22 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.55, delay: 0.12, ease: EASE_INERTIAL }}
+                className="block md:pl-[4%]"
+              >
+                mudah dibaca
+                <HaloDot className="ml-2 mb-1" dark={isDarkStage} />
+              </motion.span>
+            </h1>
+
+            <motion.div
+              initial={{ opacity: 0, y: 14 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.55, delay: 0.18, ease: EASE_INERTIAL }}
+              className={cx(
+                "flex flex-col gap-5 border-l-2 pl-5 lg:mt-3",
+                isDarkStage ? "border-[#7B8BFF]" : "border-brand"
+              )}
+            >
+              <p className="text-[16px] font-medium leading-[1.52]">
+                Lihat konsep mana yang sudah kokoh dan mana yang rapuh — ditelusuri dari setiap jawaban sampai ke akar prasyaratnya.
+              </p>
+              <div className="flex flex-wrap items-center gap-3">
+                <PrimaryButton
+                  size="md"
+                  onClick={() => navigate("/register")}
+                  iconRight={<IconArrowRight size={15} />}
+                >
+                  Mulai sekarang
+                </PrimaryButton>
+                <OutlineButton size="md" onClick={() => navigate("/login")}>
+                  Masuk
+                </OutlineButton>
+              </div>
+            </motion.div>
+          </div>
+
+          {/* Interactive 3-Cluster Hover Strip synced to live 3D WebGL cubes */}
+          <div className="my-10 flex flex-1 flex-col justify-end md:my-14">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3 lg:ml-auto lg:w-[68%]">
+              {HERO_CLUSTERS.map((cl) => {
+                const isHov = hoveredCluster === cl.id;
+                return (
+                  <button
+                    key={cl.id}
+                    type="button"
+                    onMouseEnter={() => setHoveredCluster(cl.id)}
+                    onMouseLeave={() => setHoveredCluster(null)}
+                    onFocus={() => setHoveredCluster(cl.id)}
+                    onBlur={() => setHoveredCluster(null)}
+                    className={cx(
+                      "flex flex-col items-start gap-1 border px-3.5 py-3 text-left transition-colors duration-200",
+                      isHov
+                        ? isDarkStage
+                          ? "border-[#7B8BFF] bg-[#242422]/95"
+                          : "border-brand bg-white/90"
+                        : isDarkStage
+                        ? "border-white/15 bg-[#1A1A19]/75 hover:border-white/30"
+                        : "border-black/12 bg-[#ECEAE4]/75 hover:border-black/25"
+                    )}
+                  >
+                    <span className="flex items-center gap-2 font-mono text-[10.5px] uppercase tracking-[0.08em] opacity-70">
+                      <span
+                        className={cx(
+                          "h-1.5 w-1.5 rounded-full",
+                          isHov ? (isDarkStage ? "bg-[#7B8BFF]" : "bg-brand") : "bg-current"
+                        )}
+                      />
+                      {cl.code}
+                    </span>
+                    <span className="font-display text-[14px] font-medium">{cl.label}</span>
+                    <span className="font-mono text-[11px] tabular-nums opacity-75">
+                      {cl.metric}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Bottom Safe-Margin Framing Labels */}
+          <div
+            className={cx(
+              "flex flex-wrap items-center justify-between gap-4 border-t pt-4 font-mono text-[11px] uppercase tracking-[0.08em]",
+              isDarkStage ? "border-white/12 text-[#A39F96]" : "border-black/12 text-[#63615C]"
+            )}
+          >
+            <span className="inline-flex items-center gap-2">
+              <span className="h-1.5 w-1.5 rounded-full bg-brand" aria-hidden="true" />
+              IN / 320+ BUTIR SOAL &amp; BUKTI JAWABAN
+            </span>
+            <span className="inline-flex items-center gap-2">
+              OUT / 56 KONSEP &amp; AKAR PRASYARAT
+              <span className="h-1.5 w-1.5 bg-brand" aria-hidden="true" />
+            </span>
+          </div>
+        </section>
+
+        <BlueTether dark={isDarkStage} />
+
+        {/* ════════════════════════════════════════════════════════
+            CHAPTER 2 — RADIAL CONCEPT GRAPH (6 Orbital Branches)
+            ════════════════════════════════════════════════════════ */}
+        <section
+          ref={registerRef("radial")}
+          className="relative mx-auto flex min-h-[88vh] max-w-[1280px] flex-col justify-between px-5 py-16 md:px-8 md:py-24 xl:px-10"
+        >
+          <div className="mx-auto max-w-3xl text-center">
+            <span className="font-mono text-[11px] uppercase tracking-[0.08em] opacity-65">
+              02 · PEMETAAN KONSEP RADIAL
+            </span>
+            <h2 className="mt-3 font-display text-[clamp(2rem,4.2vw,3.6rem)] font-medium leading-[1.04] tracking-[-0.03em]">
+              Setiap jawaban terhubung ke{" "}
+              <span className={isDarkStage ? "text-[#7B8BFF]" : "text-brand"}>
+                enam pilar kompetensi
+              </span>
+              .
+            </h2>
+            <p className="mx-auto mt-4 max-w-2xl text-[15.5px] leading-relaxed opacity-75">
+              Arahkan kursor pada cabang kurikulum di bawah untuk menyorot gugus konsep 3D dan melihat sebaran bukti penguasaannya.
+            </p>
+          </div>
+
+          {/* Spacer allowing 3D radial clusters to breathe cleanly in center */}
+          <div className="h-[220px] md:h-[290px]" aria-hidden="true" />
+
+          {/* 6 Interactive Branch Cards with fixed tabular metrics */}
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+            {RADIAL_BRANCHES.map((br) => {
+              const active = hoveredBranch === br.id;
+              return (
+                <button
+                  key={br.id}
+                  type="button"
+                  onMouseEnter={() => setHoveredBranch(br.id)}
+                  onMouseLeave={() => setHoveredBranch(null)}
+                  onFocus={() => setHoveredBranch(br.id)}
+                  onBlur={() => setHoveredBranch(null)}
+                  className={cx(
+                    "flex flex-col justify-between gap-2 border p-3.5 text-left transition-colors duration-200",
+                    active
+                      ? isDarkStage
+                        ? "border-[#7B8BFF] bg-[#242422]/95"
+                        : "border-brand bg-white/95"
+                      : isDarkStage
+                      ? "border-white/12 bg-[#1A1A19]/80 hover:border-white/30"
+                      : "border-black/12 bg-[#F6F4EF]/85 hover:border-black/30"
+                  )}
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-mono text-[10.5px] font-semibold tracking-[0.06em] opacity-70">
+                      0{br.id + 1}
+                    </span>
+                    <span
+                      className={cx(
+                        "h-2 w-2 rounded-full transition-transform",
+                        active
+                          ? isDarkStage
+                            ? "scale-125 bg-[#7B8BFF]"
+                            : "scale-125 bg-brand"
+                          : "bg-current opacity-25"
+                      )}
+                    />
+                  </div>
+                  <div>
+                    <div className="font-mono text-[11px] font-semibold tracking-[0.04em]">
+                      {br.title}
+                    </div>
+                    <div className="mt-1 text-[12px] opacity-70">{br.sub}</div>
+                  </div>
+                  <div className="border-t border-current/10 pt-2 font-mono text-[11.5px] font-semibold tabular-nums">
+                    {br.metric}
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        </section>
+
+        <BlueTether dark={isDarkStage} heightClass="h-14 md:h-20" />
+
+        {/* ════════════════════════════════════════════════════════
+            CHAPTER 3 — EVIDENCE & CONCEPT RESOLUTION LEDGER
+            ════════════════════════════════════════════════════════ */}
+        <section
+          ref={registerRef("ledger")}
+          className="relative mx-auto max-w-[1280px] px-5 py-16 md:px-8 md:py-24 xl:px-10"
+        >
+          <div className="grid grid-cols-1 items-end gap-6 lg:grid-cols-[1.2fr_0.8fr]">
+            <div>
+              <span className="font-mono text-[11px] uppercase tracking-[0.08em] opacity-65">
+                03 · REKAM BUKTI &amp; RESOLUSI KONSEP
+              </span>
+              <h2 className="mt-3 font-display text-[clamp(2rem,4.2vw,3.6rem)] font-medium leading-[1.02] tracking-[-0.03em]">
+                Setiap nilai punya alamat bukti<span className={isDarkStage ? "text-[#7B8BFF]" : "text-brand"}>.</span>
+              </h2>
+            </div>
+            <p className="text-[15px] leading-relaxed opacity-75">
+              Klik baris konsep mana saja untuk membuka rekam jawaban asli dari server, pola kesalahan, dan tingkat keyakinan diagnosis.
+            </p>
+          </div>
+
+          {/* Sharp 0px Corner-Ticked Editorial Table (CLS = 0, fixed columns, tabular-nums) */}
+          <div
+            className={cx(
+              "corner-ticks mt-10 border",
+              isDarkStage
+                ? "border-white/15 bg-[#242422]/95"
+                : "border-black/15 bg-[#F6F4EF]/95"
+            )}
+          >
+            {/* Header Row */}
+            <div
+              className={cx(
+                "hidden grid-cols-[2.2fr_0.8fr_0.8fr_0.9fr_1fr_32px] items-center gap-4 border-b px-5 py-3 font-mono text-[11px] uppercase tracking-[0.08em] opacity-65 md:grid",
+                isDarkStage ? "border-white/12" : "border-black/12"
+              )}
+            >
+              <span>Konsep Kompetensi</span>
+              <span>Mastery</span>
+              <span>Bukti</span>
+              <span>Keyakinan</span>
+              <span>Status</span>
+              <span />
+            </div>
+
+            {/* Expandable Concept Rows */}
+            <div className={cx("divide-y", isDarkStage ? "divide-white/12" : "divide-black/12")}>
+              {LEDGER_ROWS.map((row) => {
+                const isOpen = expandedRow === row.id;
+                return (
+                  <div key={row.id}>
+                    <button
+                      type="button"
+                      onClick={() => setExpandedRow(isOpen ? null : row.id)}
+                      aria-expanded={isOpen}
+                      className={cx(
+                        "grid w-full grid-cols-[1fr_auto] items-center gap-3 px-5 py-4 text-left transition-colors md:grid-cols-[2.2fr_0.8fr_0.8fr_0.9fr_1fr_32px]",
+                        isOpen
+                          ? isDarkStage
+                            ? "border-l-2 border-l-[#7B8BFF] bg-[#7B8BFF]/10"
+                            : "border-l-2 border-l-brand bg-brand/[0.06]"
+                          : isDarkStage
+                          ? "hover:bg-white/[0.03]"
+                          : "hover:bg-black/[0.02]"
+                      )}
+                    >
+                      <span className="font-display text-[15.5px] font-medium">{row.concept}</span>
+                      <span className="font-mono text-[14px] font-semibold tabular-nums md:block">
+                        {row.score}
+                      </span>
+                      <span className="hidden font-mono text-[13px] tabular-nums opacity-75 md:block">
+                        {row.evidence}
+                      </span>
+                      <span className="hidden font-mono text-[13px] tabular-nums opacity-75 md:block">
+                        {row.confidence}
+                      </span>
+                      <span className="hidden md:block">
+                        <span
+                          className={cx(
+                            "inline-block border px-2 py-0.5 font-mono text-[10.5px] font-medium tracking-[0.04em]",
+                            row.isGap
+                              ? isDarkStage
+                                ? "border-[#7B8BFF]/60 text-[#7B8BFF]"
+                                : "border-brand/50 text-brand"
+                              : isDarkStage
+                              ? "border-white/20 text-[#A39F96]"
+                              : "border-black/15 text-[#63615C]"
+                          )}
+                        >
+                          {row.status}
+                        </span>
+                      </span>
+                      <span className="hidden justify-end md:flex">
+                        <IconChevronDown
+                          size={15}
+                          className={cx("transition-transform duration-200", isOpen && "rotate-180")}
+                        />
+                      </span>
+                    </button>
+
+                    <AnimatePresence initial={false}>
+                      {isOpen && (
+                        <motion.div
+                          initial={{ height: 0, opacity: 0 }}
+                          animate={{ height: "auto", opacity: 1 }}
+                          exit={{ height: 0, opacity: 0 }}
+                          transition={{ duration: 0.28, ease: EASE_INERTIAL }}
+                          className="overflow-hidden"
+                        >
+                          <div
+                            className={cx(
+                              "border-t px-5 py-4",
+                              isDarkStage
+                                ? "border-white/10 bg-[#1A1A19]/70"
+                                : "border-black/10 bg-white/75"
+                            )}
+                          >
+                            <div className="mb-2.5 font-mono text-[10.5px] uppercase tracking-[0.08em] opacity-60">
+                              Rekam Jawaban Asli (Server-Scored)
+                            </div>
+                            <div className="flex flex-col gap-2">
+                              {row.records.map((rec) => (
+                                <div
+                                  key={rec.ref}
+                                  className={cx(
+                                    "flex flex-wrap items-center justify-between gap-3 border px-3.5 py-2.5 font-mono text-[12px]",
+                                    isDarkStage ? "border-white/10" : "border-black/10"
+                                  )}
+                                >
+                                  <div className="flex items-center gap-3">
+                                    <span className={isDarkStage ? "text-[#7B8BFF]" : "text-brand"}>
+                                      {rec.ref}
+                                    </span>
+                                    <span className="font-sans text-[13px] font-medium">
+                                      {rec.source}
+                                    </span>
+                                  </div>
+                                  <div className="flex items-center gap-3">
+                                    <span className="border border-current/20 px-2 py-0.5 text-[10.5px] opacity-75">
+                                      {rec.tag}
+                                    </span>
+                                    <span
+                                      className={cx(
+                                        "w-14 text-right font-semibold",
+                                        rec.result === "SALAH"
+                                          ? isDarkStage
+                                            ? "text-[#7B8BFF]"
+                                            : "text-brand"
+                                          : "opacity-75"
+                                      )}
+                                    >
+                                      {rec.result}
+                                    </span>
+                                  </div>
+                                </div>
+                              ))}
+                            </div>
+                          </div>
+                        </motion.div>
+                      )}
+                    </AnimatePresence>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </section>
+
+        <BlueTether dark={isDarkStage} heightClass="h-14 md:h-20" />
+
+        {/* ════════════════════════════════════════════════════════
+            CHAPTER 4 — 5-STAGE DIAGNOSTIC PIPELINE (3D Core + Rail)
+            ════════════════════════════════════════════════════════ */}
+        <section
+          ref={registerRef("pipeline")}
+          className="relative mx-auto flex min-h-[85vh] max-w-[1280px] flex-col justify-between px-5 py-16 md:px-8 md:py-24 xl:px-10"
+        >
+          <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-2">
+            {/* Left space reserved for the 3D WebGL 6x6x6 slicing core */}
+            <div className="hidden min-h-[340px] lg:block" aria-hidden="true" />
+
+            {/* Right editorial stage panel */}
+            <div className="flex flex-col gap-6">
+              <div>
+                <span className="font-mono text-[11px] uppercase tracking-[0.08em] opacity-65">
+                  04 · SIKLUS DIAGNOSTIK 5 TAHAP
+                </span>
+                <h2 className="mt-3 font-display text-[clamp(2rem,4vw,3.4rem)] font-medium leading-[1.02] tracking-[-0.03em]">
+                  Xolearn mulai saat nilai akhir berhenti
+                  <span className={isDarkStage ? "text-[#7B8BFF]" : "text-brand"}>.</span>
+                </h2>
+              </div>
+
+              <div
+                className={cx(
+                  "corner-ticks border p-6",
+                  isDarkStage
+                    ? "border-white/15 bg-[#242422]/90"
+                    : "border-black/15 bg-[#F6F4EF]/92"
+                )}
+              >
+                <AnimatePresence mode="wait">
+                  <motion.div
+                    key={currentPipeline.key}
+                    initial={{ opacity: 0, y: 8 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -6 }}
+                    transition={{ duration: 0.24, ease: EASE_INERTIAL }}
+                  >
+                    <div className="flex items-center justify-between font-mono text-[12px]">
+                      <span className={isDarkStage ? "font-semibold text-[#7B8BFF]" : "font-semibold text-brand"}>
+                        TAHAP {currentPipeline.step} / 05
+                      </span>
+                      <span className="uppercase tracking-[0.06em] opacity-60">
+                        {currentPipeline.label}
+                      </span>
+                    </div>
+                    <h3 className="mt-3 font-display text-[22px] font-medium leading-snug">
+                      {currentPipeline.title}
+                    </h3>
+                    <p className="mt-2.5 text-[14.5px] leading-relaxed opacity-75">
+                      {currentPipeline.desc}
+                    </p>
+                  </motion.div>
+                </AnimatePresence>
+              </div>
+            </div>
+          </div>
+
+          {/* 5-Stage Interactive Horizontal Blue Rail */}
+          <div className="mt-12">
+            <div className={cx("relative h-[2px] w-full", isDarkStage ? "bg-white/15" : "bg-black/12")}>
+              <motion.div
+                className={cx("h-full origin-left", isDarkStage ? "bg-[#7B8BFF]" : "bg-brand")}
+                animate={{ scaleX: (pipelineStep + 1) / PIPELINE_STEPS.length }}
+                transition={{ duration: 0.35, ease: EASE_INERTIAL }}
+              />
+            </div>
+
+            <div
+              className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-5"
+              role="tablist"
+              aria-label="Tahapan siklus diagnostik"
+            >
+              {PIPELINE_STEPS.map((st, idx) => {
+                const isActive = idx === pipelineStep;
+                const isDone = idx <= pipelineStep;
+                return (
+                  <button
+                    key={st.key}
+                    type="button"
+                    role="tab"
+                    aria-selected={isActive}
+                    onClick={() => setPipelineStep(idx)}
+                    className="flex min-h-[44px] flex-col items-start gap-1.5 py-1 text-left"
+                  >
+                    <span className="flex items-center gap-2">
+                      <span
+                        className={cx(
+                          "h-2 w-2 rounded-full transition-transform",
+                          isDone
+                            ? isDarkStage
+                              ? "bg-[#7B8BFF]"
+                              : "bg-brand"
+                            : "bg-current opacity-25",
+                          isActive && "scale-125"
+                        )}
+                      />
+                      <span className="font-mono text-[11px] tabular-nums opacity-65">
+                        {st.step}
+                      </span>
+                    </span>
+                    <span className={cx("text-[14px] font-medium", isActive ? "opacity-100" : "opacity-60")}>
+                      {st.label}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </section>
+
+        <BlueTether dark={isDarkStage} heightClass="h-14 md:h-20" />
+
+        {/* ════════════════════════════════════════════════════════
+            CHAPTER 5 — "TANYA GRAF KONSEP" INTERACTIVE DEMO
+            ════════════════════════════════════════════════════════ */}
+        <section
+          ref={registerRef("ask")}
+          className="relative mx-auto max-w-[1280px] px-5 py-16 md:px-8 md:py-24 xl:px-10"
+        >
+          <div className="grid grid-cols-1 items-end gap-6 lg:grid-cols-[1.2fr_0.8fr]">
+            <div>
+              <span className="font-mono text-[11px] uppercase tracking-[0.08em] opacity-65">
+                05 · SIMULASI PENELUSURAN GRAF
+              </span>
+              <h2 className="mt-3 font-display text-[clamp(2rem,4.2vw,3.6rem)] font-medium leading-[1.02] tracking-[-0.03em]">
+                Tanya graf konsep<span className={isDarkStage ? "text-[#7B8BFF]" : "text-brand"}>.</span>
+              </h2>
+            </div>
+            <p className="text-[15px] leading-relaxed opacity-75">
+              Pilih pertanyaan diagnostik di sisi kiri untuk melihat bagaimana Xolearn menelusuri simpul bukti hingga menghasilkan rekomendasi terarah.
+            </p>
+          </div>
+
+          <div className="mt-10 grid grid-cols-1 gap-5 lg:grid-cols-[0.95fr_1.05fr]">
+            {/* Left Panel: Query Console */}
+            <div
+              className={cx(
+                "corner-ticks flex flex-col justify-between border p-5 md:p-6",
+                isDarkStage
+                  ? "border-white/15 bg-[#242422]/95"
+                  : "border-black/15 bg-[#F6F4EF]/95"
+              )}
+            >
+              <div>
+                <div className="flex items-center justify-between border-b border-current/12 pb-3 font-mono text-[11px] uppercase tracking-[0.08em] opacity-65">
+                  <span>KONSOL DIAGNOSTIK</span>
+                  <span>3 SKENARIO</span>
+                </div>
+
+                <div className="mt-4 flex flex-col gap-2">
+                  {GRAPH_QUERIES.map((q) => {
+                    const selected = q.id === selectedQueryId;
+                    return (
+                      <button
+                        key={q.id}
+                        type="button"
+                        onClick={() => setSelectedQueryId(q.id)}
+                        className={cx(
+                          "flex min-h-[44px] items-center justify-between gap-3 border px-3.5 py-2.5 text-left text-[13.5px] font-medium transition-colors",
+                          selected
+                            ? isDarkStage
+                              ? "border-[#7B8BFF] bg-[#7B8BFF]/15"
+                              : "border-brand bg-brand/[0.07]"
+                            : isDarkStage
+                            ? "border-white/12 hover:border-white/30"
+                            : "border-black/12 bg-white/60 hover:border-black/30"
+                        )}
+                      >
+                        <span>{q.prompt}</span>
+                        <IconArrowRight
+                          size={14}
+                          className={cx(
+                            "shrink-0",
+                            selected ? (isDarkStage ? "text-[#7B8BFF]" : "text-brand") : "opacity-40"
+                          )}
+                        />
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Cited Answer Output */}
+              <div
+                className={cx(
+                  "mt-5 border-t pt-4",
+                  isDarkStage ? "border-white/12" : "border-black/12"
+                )}
+              >
+                <div className="font-mono text-[10.5px] uppercase tracking-[0.08em] opacity-60">
+                  JAWABAN BERBASIS BUKTI
+                </div>
+                <AnimatePresence mode="wait">
+                  <motion.div
+                    key={activeQuery.id}
+                    initial={{ opacity: 0, y: 6 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -4 }}
+                    transition={{ duration: 0.22, ease: EASE_INERTIAL }}
+                  >
+                    <p className="mt-2 text-[14px] leading-relaxed">{activeQuery.answer}</p>
+                    <div className="mt-3.5 flex flex-wrap gap-2">
+                      {activeQuery.citations.map((cit) => (
+                        <span
+                          key={cit}
+                          className={cx(
+                            "border px-2 py-0.5 font-mono text-[11px] font-semibold",
+                            isDarkStage
+                              ? "border-[#7B8BFF]/50 bg-[#7B8BFF]/12 text-[#7B8BFF]"
+                              : "border-brand/40 bg-brand/[0.06] text-brand"
+                          )}
+                        >
+                          [{cit}]
+                        </span>
+                      ))}
+                    </div>
+                  </motion.div>
+                </AnimatePresence>
+              </div>
+            </div>
+
+            {/* Right Panel: Live Interactive SVG Node-Link Graph + Fixed Latency Chip */}
+            <div
+              className={cx(
+                "corner-ticks flex flex-col border p-5 md:p-6",
+                isDarkStage
+                  ? "border-white/15 bg-[#242422]/95"
+                  : "border-black/15 bg-[#F6F4EF]/95"
+              )}
+            >
+              <div className="flex items-center justify-between border-b border-current/12 pb-3 font-mono text-[11px]">
+                <span className="uppercase tracking-[0.08em] opacity-65">
+                  GRAF PRASYARAT · 8 SIMPUL
+                </span>
+                <span
+                  className={cx(
+                    "inline-flex min-w-[78px] items-center justify-end gap-1.5 font-semibold tabular-nums",
+                    isDarkStage ? "text-[#7B8BFF]" : "text-brand"
+                  )}
+                >
+                  <span className="h-1.5 w-1.5 rounded-full bg-current" />
+                  {activeQuery.latency}
+                </span>
+              </div>
+
+              <div className="flex flex-1 items-center justify-center pt-4">
+                <svg
+                  viewBox="0 0 656 296"
+                  className="h-auto w-full"
+                  role="img"
+                  aria-label="Graf penelusuran bukti ke akar konsep dan remediasi"
+                >
+                  {ASK_GRAPH_EDGES.map((edge) => {
+                    const a = nodeById[edge.from];
+                    const b = nodeById[edge.to];
+                    const isLit = activeQuery.activeEdges.includes(edge.id);
+                    const cx1 = (a.x + b.x) / 2;
+                    const d = `M ${a.x} ${a.y} C ${cx1} ${a.y}, ${cx1} ${b.y}, ${b.x} ${b.y}`;
+                    return (
+                      <g key={edge.id}>
+                        <path
+                          d={d}
+                          fill="none"
+                          stroke={isDarkStage ? "rgba(236,234,228,0.16)" : "rgba(20,20,19,0.14)"}
+                          strokeWidth="1.2"
+                        />
+                        <motion.path
+                          d={d}
+                          fill="none"
+                          stroke={isDarkStage ? "#7B8BFF" : "#0000FF"}
+                          strokeWidth="2"
+                          initial={false}
+                          animate={{ pathLength: isLit ? 1 : 0, opacity: isLit ? 1 : 0 }}
+                          transition={{ duration: 0.45, ease: EASE_INERTIAL }}
+                        />
+                      </g>
+                    );
+                  })}
+
+                  {ASK_GRAPH_NODES.map((node) => {
+                    const isLit = activeQuery.activeNodes.includes(node.id);
+                    return (
+                      <g key={node.id} transform={`translate(${node.x}, ${node.y})`}>
+                        <rect
+                          x="-66"
+                          y="-21"
+                          width="132"
+                          height="42"
+                          fill={
+                            isLit
+                              ? isDarkStage
+                                ? "#2D2D2A"
+                                : "#FFFFFF"
+                              : isDarkStage
+                              ? "#1A1A19"
+                              : "#ECEAE4"
+                          }
+                          stroke={
+                            isLit
+                              ? isDarkStage
+                                ? "#7B8BFF"
+                                : "#0000FF"
+                              : isDarkStage
+                              ? "rgba(236,234,228,0.2)"
+                              : "rgba(20,20,19,0.18)"
+                          }
+                          strokeWidth={isLit ? "1.5" : "1"}
+                        />
+                        <circle
+                          cx="-54"
+                          cy="0"
+                          r="3"
+                          fill={
+                            isLit
+                              ? isDarkStage
+                                ? "#7B8BFF"
+                                : "#0000FF"
+                              : isDarkStage
+                              ? "rgba(236,234,228,0.35)"
+                              : "rgba(20,20,19,0.28)"
+                          }
+                        />
+                        <text
+                          x="-44"
+                          y="-4"
+                          className="font-mono text-[8.5px]"
+                          fill={isDarkStage ? "#A39F96" : "#63615C"}
+                        >
+                          {node.group}
+                        </text>
+                        <text
+                          x="-44"
+                          y="10"
+                          className="font-sans text-[10.5px] font-semibold"
+                          fill={isDarkStage ? "#ECEAE4" : "#141413"}
+                        >
+                          {node.label}
+                        </text>
+                      </g>
+                    );
+                  })}
+                </svg>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* ════════════════════════════════════════════════════════
+            CHAPTER 6 — DARK ARCHITECTURE & PROOF (3 Exploded 3D Slabs)
+            ════════════════════════════════════════════════════════ */}
+        <section
+          ref={registerRef("architecture")}
+          className="relative mx-auto min-h-[92vh] max-w-[1280px] border-t border-white/12 px-5 py-20 md:px-8 md:py-28 xl:px-10"
+        >
+          <div className="grid grid-cols-1 items-start gap-10 lg:grid-cols-[1.05fr_0.95fr]">
+            <div>
+              <span className="font-mono text-[11px] uppercase tracking-[0.08em] text-[#7B8BFF]">
+                06 · ARSITEKTUR DIAGNOSTIK
+              </span>
+              <h2 className="mt-3 font-display text-[clamp(2rem,4.2vw,3.6rem)] font-medium leading-[1.02] tracking-[-0.03em]">
+                Tiga lapisan di balik setiap rekomendasi<span className="text-[#7B8BFF]">.</span>
+              </h2>
+              <p className="mt-4 max-w-xl text-[15px] leading-relaxed text-[#A39F96]">
+                Pilih lapisan di bawah untuk mengisolasi lempeng 3D di sebelah kanan dan melihat bagaimana data mentah berubah menjadi langkah belajar terarah.
+              </p>
+
+              {/* 3 Interactive Primitives synced to 3D WebGL Slabs */}
+              <div className="mt-8 divide-y divide-white/12 border-y border-white/12">
+                {ARCH_PRIMITIVES.map((prim) => {
+                  const active = archPrimitive === prim.id;
+                  return (
+                    <button
+                      key={prim.id}
+                      type="button"
+                      onMouseEnter={() => setArchPrimitive(prim.id)}
+                      onClick={() => setArchPrimitive(prim.id)}
+                      className={cx(
+                        "flex w-full flex-col gap-2 py-5 text-left transition-colors",
+                        active ? "border-l-2 border-l-[#7B8BFF] pl-4" : "pl-0 opacity-65 hover:opacity-100"
+                      )}
+                    >
+                      <div className="flex items-center justify-between gap-3">
+                        <span className="flex items-center gap-3 font-display text-[20px] font-medium">
+                          <span className="font-mono text-[12px] text-[#7B8BFF]">{prim.index}</span>
+                          {prim.name}
+                        </span>
+                        <span className="font-mono text-[10.5px] tracking-[0.06em] text-[#A39F96]">
+                          {prim.tag}
+                        </span>
+                      </div>
+                      <p className="text-[14px] leading-relaxed text-[#A39F96]">{prim.desc}</p>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Right space reserved cleanly for the 3 exploded 3D WebGL slabs */}
+            <div className="hidden min-h-[400px] lg:block" aria-hidden="true" />
+          </div>
+
+          {/* Minimal Editorial Proof & Transparency Carousel (01 / 04) */}
+          <div className="mt-20 border-t border-white/12 pt-14">
+            <div className="flex flex-col justify-between gap-8 lg:flex-row lg:items-end">
+              <div className="max-w-3xl">
+                <span className="font-mono text-[11px] uppercase tracking-[0.08em] text-[#7B8BFF]">
+                  {currentProof.badge}
+                </span>
+                <AnimatePresence mode="wait">
+                  <motion.blockquote
+                    key={currentProof.idx}
+                    initial={{ opacity: 0, y: 8 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -6 }}
+                    transition={{ duration: 0.24, ease: EASE_INERTIAL }}
+                    className="mt-4 font-display text-[clamp(1.4rem,2.6vw,2.15rem)] font-medium leading-[1.28] tracking-[-0.02em]"
+                  >
+                    “{currentProof.quote}”
+                  </motion.blockquote>
+                </AnimatePresence>
+                <p className="mt-4 font-mono text-[12px] text-[#A39F96]">{currentProof.meta}</p>
+              </div>
+
+              <div className="flex items-center gap-3">
+                <span className="min-w-[58px] font-mono text-[12.5px] tabular-nums text-[#A39F96]">
+                  {currentProof.idx}
+                </span>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setProofIdx((prev) => (prev - 1 + PROOF_NOTES.length) % PROOF_NOTES.length)
+                  }
+                  aria-label="Catatan sebelumnya"
+                  className="inline-flex h-11 w-11 items-center justify-center border border-white/20 text-[#ECEAE4] transition-colors hover:border-[#7B8BFF] hover:text-[#7B8BFF]"
+                >
+                  <IconArrowLeft size={16} />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setProofIdx((prev) => (prev + 1) % PROOF_NOTES.length)}
+                  aria-label="Catatan berikutnya"
+                  className="inline-flex h-11 w-11 items-center justify-center border border-white/20 text-[#ECEAE4] transition-colors hover:border-[#7B8BFF] hover:text-[#7B8BFF]"
+                >
+                  <IconArrowRight size={16} />
+                </button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* ════════════════════════════════════════════════════════
+            CHAPTER 7 — CURRICULUM & ENGINE MATRIX (Dark + 4x4x4 Core)
+            ════════════════════════════════════════════════════════ */}
+        <section
+          ref={registerRef("connectors")}
+          className="relative mx-auto flex min-h-[88vh] max-w-[1280px] flex-col justify-between border-t border-white/12 px-5 py-20 md:px-8 md:py-24 xl:px-10"
+        >
+          <div className="mx-auto max-w-2xl text-center">
+            <span className="font-mono text-[11px] uppercase tracking-[0.08em] text-[#7B8BFF]">
+              07 · EKOSISTEM KURIKULUM &amp; MESIN EVALUASI
+            </span>
+            <h2 className="mt-3 font-display text-[clamp(2rem,4.1vw,3.4rem)] font-medium leading-[1.04] tracking-[-0.03em]">
+              Terhubung ke satu inti graf pembelajaran<span className="text-[#7B8BFF]">.</span>
+            </h2>
+          </div>
+
+          {/* 2x4 Monochrome Integration Matrix */}
+          <div className="mt-10 grid grid-cols-2 gap-3 sm:grid-cols-4">
+            {CONNECTOR_TILES.map((tile, idx) => {
+              const isHov = hoveredTileIndex === idx;
+              const isDim = hoveredTileIndex !== null && !isHov;
+              return (
+                <button
+                  key={tile.id}
+                  type="button"
+                  onMouseEnter={() => setHoveredTileIndex(idx)}
+                  onMouseLeave={() => setHoveredTileIndex(null)}
+                  onFocus={() => setHoveredTileIndex(idx)}
+                  onBlur={() => setHoveredTileIndex(null)}
+                  className={cx(
+                    "corner-ticks flex min-h-[96px] flex-col justify-between border p-4 text-left transition-all duration-200",
+                    isHov
+                      ? "border-[#7B8BFF] bg-[#2D2D2A]"
+                      : "border-white/14 bg-[#242422]/90 hover:border-white/30",
+                    isDim && "opacity-45"
+                  )}
+                >
+                  <span className="font-mono text-[10px] uppercase tracking-[0.08em] text-[#A39F96]">
+                    {tile.cat}
+                  </span>
+                  <span className="font-display text-[15.5px] font-medium text-[#ECEAE4]">
+                    {tile.name}
+                  </span>
+                  <span className="font-mono text-[11px] text-[#7B8BFF]">{tile.stat}</span>
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Curved Blue Splines funneling down into the rotating 4x4x4 3D WebGL core */}
+          <div className="pointer-events-none relative mx-auto mt-4 h-[250px] w-full max-w-[960px] md:h-[290px]" aria-hidden="true">
+            <svg viewBox="0 0 960 250" className="h-full w-full overflow-visible">
+              {[120, 360, 600, 840].map((startX, i) => {
+                const lit =
+                  hoveredTileIndex === null ||
+                  hoveredTileIndex % 4 === i;
+                return (
+                  <path
+                    key={i}
+                    d={`M ${startX} 0 C ${startX} 135, 480 115, 480 218`}
+                    fill="none"
+                    stroke={lit ? "#7B8BFF" : "rgba(236,234,228,0.16)"}
+                    strokeWidth={hoveredTileIndex !== null && lit ? "2.2" : "1.2"}
+                    style={{ transition: "stroke 220ms ease, stroke-width 220ms ease" }}
+                  />
+                );
+              })}
+              <circle cx="480" cy="222" r="4" fill="#7B8BFF" />
+            </svg>
+          </div>
+        </section>
+
+        {/* ════════════════════════════════════════════════════════
+            CHAPTER 8 — FULL-BLEED #0000FF CONVERSION CLIMAX
+            ════════════════════════════════════════════════════════ */}
+        <section
+          ref={registerRef("climax")}
+          className="relative flex min-h-[78vh] flex-col items-center justify-center overflow-hidden bg-brand px-5 py-24 text-center text-white md:px-8 xl:px-10"
+        >
+          {/* Subtle architectural concentric ring backdrop */}
+          <div
+            className="pointer-events-none absolute left-1/2 top-1/2 h-[540px] w-[540px] -translate-x-1/2 -translate-y-1/2 rounded-full border border-white/15 md:h-[760px] md:w-[760px]"
+            aria-hidden="true"
+          />
+
+          <div className="relative mx-auto max-w-3xl">
+            <span className="font-mono text-[11px] uppercase tracking-[0.12em] text-white/80">
+              MULAI DIAGNOSIS PERTAMA
+            </span>
+            <h2 className="mt-5 font-display text-[clamp(2.5rem,5.8vw,5rem)] font-medium leading-[1.0] tracking-[-0.035em] text-white">
+              Telusuri setiap konsep sampai ke akarnya.
+            </h2>
+            <p className="mx-auto mt-5 max-w-xl text-[15.5px] leading-relaxed text-white/85">
+              Buat akun gratis, kerjakan satu asesmen singkat, dan lihat peta kesenjangan konsep Anda terbentuk secara langsung.
+            </p>
+
+            {/* Minimal sharp white conversion bar (Master Spec §7 Ch8) */}
+            <div className="mx-auto mt-10 flex max-w-md flex-col gap-2.5 border border-white/40 bg-white/10 p-2 sm:flex-row">
+              <button
+                type="button"
+                onClick={() => navigate("/register")}
+                className="inline-flex min-h-[48px] flex-1 items-center justify-center gap-2 bg-[#141413] px-6 text-[14.5px] font-medium text-white transition-colors hover:bg-black"
+              >
+                <span>Buat Akun Gratis</span>
+                <IconArrowRight size={15} />
+              </button>
+              <button
+                type="button"
+                onClick={() => navigate("/login")}
+                className="inline-flex min-h-[48px] items-center justify-center border border-white/60 bg-white px-6 text-[14.5px] font-medium text-[#141413] transition-colors hover:bg-white/90"
+              >
+                Masuk
+              </button>
+            </div>
+
+            <p className="mt-6 font-mono text-[11.5px] text-white/80">
+              Gratis untuk mulai · Penilaian sisi server · Peta prasyarat otomatis
+            </p>
+          </div>
+        </section>
+      </div>
     </div>
   );
 }
