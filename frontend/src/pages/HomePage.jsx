@@ -1,14 +1,15 @@
 // ============================================================
-// XOLEARN — Scroll-Scrubbed Tactile 3D Diagnostic Graph Landing
+// XOLEARN — Interactive Tactile 3D Diagnostic Graph Landing
 // frontend/src/pages/HomePage.jsx
 // ------------------------------------------------------------
-// Arsitektur naratif terinspirasi Sums Lab dengan warna biru Xolearn:
-// - 1 kanvas WebGL 3D persisten digerakkan scrollStateRef kontinu (0..1)
-// - Pinned 100vh stages (desktop) + strict Exit-Before-Enter (nol tabrakan)
-// - Interpolasi warna latar RGB kontinu (#ECEAE4 -> #1A1A19 -> #0000FF)
-// - 6 spline biru berpulsa (Babak 2), 8 spline paket data (Babak 7)
-// - ProjectionBridge tooltip 3D->2D, streaming + klik sitasi (Babak 5)
-// - Rel progres narasi vertikal kanan (01..08)
+// Interaktivitas penuh 3D + Simulasi Diagnostik Langsung:
+// - Direct WebGL 3D hover & click (monolit Hero, gugus Radial,
+//   laci lapisan 6x6x6 Pipeline, 3 lempeng Arsitektur) + cursor ripple!
+// - Hero: Switcher 3 profil siswa yang membentuk ulang monolit 3D live
+// - Radial: Klik gugus 3D / kartu membuka rincian konsep per pilar
+// - Ledger: Filter status + tombol "Simulasikan Remediasi P1" live
+// - Tanya Graf: Seluruh 8 simpul SVG bisa diklik/hover + inspektor simpul
+// - Ekosistem: Klik/hover tile mengunci paket spline & telemetri modul
 // ============================================================
 
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -20,7 +21,7 @@ import { Link, useRouter } from "../context/RouterContext";
 import ExperienceCanvas from "../scene/ExperienceCanvas";
 import {
   CHAPTER_NAV,
-  HERO_CLUSTERS,
+  HERO_PERSONAS,
   RADIAL_BRANCHES,
   LEDGER_ROWS,
   PIPELINE_STEPS,
@@ -81,7 +82,6 @@ function measureStage(el, vh) {
   };
 }
 
-/* Signature HaloDot (#0000FF dot + radial pulsing ring) */
 function HaloDot({ className = "", dark = false }) {
   return (
     <span className={cx("relative inline-block h-2.5 w-2.5 align-baseline", className)} aria-hidden="true">
@@ -101,7 +101,6 @@ function HaloDot({ className = "", dark = false }) {
   );
 }
 
-/* Default fallback percentages matching PerspectiveCamera(34, z=13.5) */
 const FALLBACK_RADIAL_HUB = { xPct: 50, yPct: 56 };
 const FALLBACK_RADIAL_BRANCHES = [
   { id: 0, xPct: 19, yPct: 57 },
@@ -112,9 +111,9 @@ const FALLBACK_RADIAL_BRANCHES = [
   { id: 5, xPct: 81, yPct: 57 },
 ];
 const FALLBACK_HERO_ANCHORS = [
-  { id: 0, xPct: 45, yPct: 55 },
-  { id: 1, xPct: 64, yPct: 52 },
-  { id: 2, xPct: 83, yPct: 55 },
+  { id: 0, xPct: 45, yPct: 54 },
+  { id: 1, xPct: 64, yPct: 51 },
+  { id: 2, xPct: 83, yPct: 54 },
 ];
 
 export default function HomePage() {
@@ -125,29 +124,47 @@ export default function HomePage() {
 
   const isAdmin = Array.isArray(user?.roles) && user.roles.includes("ADMIN");
 
-  // Discrete UI states (updated ONLY when step/chapter boundary changes)
+  // Active chapter & theme flags
   const [activeChapterIdx, setActiveChapterIdx] = useState(0);
   const [isDarkStage, setIsDarkStage] = useState(isDark);
   const [isClimaxStage, setIsClimaxStage] = useState(false);
 
-  // Interactive demo states
+  // Rich interactive states (synced between DOM controls AND direct WebGL 3D raycasting!)
+  const [heroPersona, setHeroPersona] = useState(0);
   const [hoveredCluster, setHoveredCluster] = useState(null);
+  const [selectedBranch, setSelectedBranch] = useState(3); // Default highlight: Scope & Closure P1
   const [hoveredBranch, setHoveredBranch] = useState(null);
+
+  // Ledger live filter & remediation simulation
+  const [ledgerFilter, setLedgerFilter] = useState("all"); // "all" | "gap" | "ok"
+  const [simulateRemediated, setSimulateRemediated] = useState(false);
   const [expandedRow, setExpandedRow] = useState("scope");
+
+  // Pipeline 5-stage + direct 3D drawer hover
   const [pipelineStep, setPipelineStep] = useState(0);
+  const [hoveredPipeLayer, setHoveredPipeLayer] = useState(null);
+
+  // Ask-the-Graph interactive nodes, citations & streaming
   const [selectedQueryId, setSelectedQueryId] = useState(GRAPH_QUERIES[0].id);
-  const [highlightedNodeId, setHighlightedNodeId] = useState(null);
+  const [inspectedNodeId, setInspectedNodeId] = useState("scope");
   const [streamedAnswer, setStreamedAnswer] = useState(GRAPH_QUERIES[0].answer);
+
+  // Dark Architecture 3 slabs + direct 3D slab hover
   const [archPrimitive, setArchPrimitive] = useState(0);
+  const [hoveredArchSlab, setHoveredArchSlab] = useState(null);
   const [proofIdx, setProofIdx] = useState(0);
+
+  // Ecosystem 8 tiles lock + hover
+  const [lockedTileIndex, setLockedTileIndex] = useState(null);
   const [hoveredTileIndex, setHoveredTileIndex] = useState(null);
+
   const [projected, setProjected] = useState({
     hero: FALLBACK_HERO_ANCHORS,
     radialHub: FALLBACK_RADIAL_HUB,
     radial: FALLBACK_RADIAL_BRANCHES,
   });
 
-  // High-frequency mutable scroll state read directly by ExperienceCanvas rAF (0 React re-renders)
+  // High-frequency mutable scroll state read by WebGL rAF
   const scrollStateRef = useRef({
     formA: "hero",
     formB: "hero",
@@ -159,7 +176,6 @@ export default function HomePage() {
     darkBlend: 0,
   });
 
-  // DOM refs for 60 FPS synchronous style scrubbing (opacity, progress fills, RGB background)
   const shellRef = useRef(null);
   const sectionRefs = useRef({});
   const stageRefs = useRef({});
@@ -175,10 +191,66 @@ export default function HomePage() {
     stageRefs.current[key] = el;
   };
 
-  // Simulated streaming answer when switching Ask-the-Graph query
+  // Direct 3D Raycast Hover & Click Handlers from ExperienceCanvas!
+  const handleDirect3DHover = useCallback((cid) => {
+    if (cid === null) {
+      setHoveredCluster(null);
+      setHoveredBranch(null);
+      setHoveredPipeLayer(null);
+      setHoveredArchSlab(null);
+      return;
+    }
+    const core =
+      scrollStateRef.current.blend > 0.5
+        ? scrollStateRef.current.formB
+        : scrollStateRef.current.formA;
+
+    if (core === "hero" && cid >= 0 && cid <= 2) {
+      setHoveredCluster(cid);
+    } else if (core === "radial" && cid >= 0 && cid <= 5) {
+      setHoveredBranch(cid);
+    } else if (core === "pipeline" && cid >= 100 && cid <= 105) {
+      const slice = cid - 100;
+      setHoveredPipeLayer(slice);
+      setPipelineStep(Math.min(4, Math.max(0, slice - 1)));
+    } else if (core === "architecture" && cid >= 200 && cid <= 202) {
+      const slab = cid - 200;
+      setHoveredArchSlab(slab);
+      setArchPrimitive(slab);
+    }
+  }, []);
+
+  const handleDirect3DClick = useCallback((cid) => {
+    const core =
+      scrollStateRef.current.blend > 0.5
+        ? scrollStateRef.current.formB
+        : scrollStateRef.current.formA;
+
+    if (core === "hero") {
+      if (cid >= 0 && cid <= 2) {
+        setHoveredCluster(cid);
+      }
+      // Clicking any 3D cube in Hero also cycles learner persona tactically!
+      setHeroPersona((prev) => (prev + 1) % HERO_PERSONAS.length);
+    } else if (core === "radial" && cid >= 0 && cid <= 5) {
+      setSelectedBranch(cid);
+    } else if (core === "pipeline" && cid >= 100 && cid <= 105) {
+      const stepIdx = Math.min(4, Math.max(0, cid - 101));
+      setPipelineStep(stepIdx);
+      scrollStateRef.current.pipelineProgress = (stepIdx + 0.5) / 5;
+    } else if (core === "architecture" && cid >= 200 && cid <= 202) {
+      const slab = cid - 200;
+      setArchPrimitive(slab);
+      scrollStateRef.current.archProgress = (slab + 0.5) / 3;
+    } else if (core === "connectors") {
+      setLockedTileIndex((prev) => (prev === null ? 0 : (prev + 1) % CONNECTOR_TILES.length));
+    }
+  }, []);
+
+  // Simulated streaming answer on query change
   const activeQuery = GRAPH_QUERIES.find((q) => q.id === selectedQueryId) || GRAPH_QUERIES[0];
   useEffect(() => {
-    setHighlightedNodeId(null);
+    setInspectedNodeId(activeQuery.citations[0]?.nodeId || "scope");
     const full = activeQuery.answer;
     const reduced =
       typeof window !== "undefined" &&
@@ -193,7 +265,7 @@ export default function HomePage() {
     let pos = 0;
     setStreamedAnswer("");
     const timer = window.setInterval(() => {
-      pos += 6;
+      pos += 7;
       if (pos >= full.length) {
         setStreamedAnswer(full);
         window.clearInterval(timer);
@@ -205,7 +277,6 @@ export default function HomePage() {
     return () => window.clearInterval(timer);
   }, [activeQuery]);
 
-  // Smooth jump helpers for chapter rail & clickable pipeline/arch tabs
   const scrollToSection = useCallback((key, fraction = 0) => {
     const el = sectionRefs.current[key];
     if (!el) return;
@@ -219,6 +290,7 @@ export default function HomePage() {
   const handleSelectPipelineStep = useCallback(
     (idx) => {
       setPipelineStep(idx);
+      setHoveredPipeLayer(null);
       scrollStateRef.current.pipelineProgress = (idx + 0.5) / PIPELINE_STEPS.length;
       if (window.innerWidth >= 1024) {
         const frac = 0.06 + ((idx + 0.35) / PIPELINE_STEPS.length) * 0.78;
@@ -231,6 +303,7 @@ export default function HomePage() {
   const handleSelectArchPrimitive = useCallback(
     (idx) => {
       setArchPrimitive(idx);
+      setHoveredArchSlab(null);
       scrollStateRef.current.archProgress = (idx + 0.5) / ARCH_PRIMITIVES.length;
       if (window.innerWidth >= 1024) {
         const frac = 0.08 + ((idx + 0.35) / ARCH_PRIMITIVES.length) * 0.74;
@@ -240,7 +313,7 @@ export default function HomePage() {
     [scrollToSection]
   );
 
-  // ── Continuous 60 FPS Scroll-Scrubbing Controller ──
+  // ── Continuous 60 FPS Scroll-Scrubbing Controller (Tight Transitions, Zero Blank Screens!) ──
   useEffect(() => {
     if (isAuthenticated) {
       resetNavbarState();
@@ -271,7 +344,6 @@ export default function HomePage() {
       const maxScroll = Math.max(1, document.documentElement.scrollHeight - vh);
       const totalP = clamp01(window.scrollY / maxScroll);
 
-      // Update right-edge continuous narrative spine
       if (spineFillRef.current) {
         spineFillRef.current.style.transform = `scaleY(${Math.max(0.02, totalP).toFixed(4)})`;
       }
@@ -286,8 +358,8 @@ export default function HomePage() {
       const sConn = measureStage(sectionRefs.current.connectors, vh);
       const sClimax = measureStage(sectionRefs.current.climax, vh);
 
-      // 1) Continuous RGB Theme Interpolation: Warm Cream -> Deep Charcoal -> Electric Blue
-      const darkBlend = isDark ? 1 : clamp01((sArch.enter - 0.16) / 0.42);
+      // Continuous RGB Theme Interpolation
+      const darkBlend = isDark ? 1 : clamp01((sArch.enter - 0.18) / 0.42);
       const blueBlend = clamp01((sClimax.enter - 0.18) / 0.5);
 
       if (shellRef.current) {
@@ -315,13 +387,11 @@ export default function HomePage() {
         setNavbarState({ hidden: false, tone: navTone });
       }
 
-      // Climax concentric ring subtle scale breath on enter
       if (climaxRingRef.current) {
         const ringScale = 0.88 + sClimax.enter * 0.16;
         climaxRingRef.current.style.transform = `translate(-50%, -50%) scale(${ringScale.toFixed(3)})`;
       }
 
-      // 2) Active chapter index for right-edge rail (0..7)
       const chapterChecks = [
         sHero.top,
         sRadial.top,
@@ -341,12 +411,10 @@ export default function HomePage() {
         setActiveChapterIdx(chIdx);
       }
 
-      // 3) Compute Continuous 3D Formation Blend & Pinned Stage Opacities
       const st = scrollStateRef.current;
       st.darkBlend = darkBlend;
 
       if (!isDesktop) {
-        // Mobile / tablet (<1024px): clean full-opacity flow stages, 3D tracks active chapter
         ["hero", "radial", "pipeline", "architecture", "connectors"].forEach((k) =>
           setStageVisual(k, 1, 0)
         );
@@ -368,21 +436,18 @@ export default function HomePage() {
         return;
       }
 
-      // ── Desktop Pinned Exit-Before-Enter Choreography ──
-      // Hero Stage Visuals
-      const heroOp = sHero.p < 0.58 ? 1 : 1 - clamp01((sHero.p - 0.58) / 0.30);
-      const heroShift = sHero.p < 0.58 ? 0 : -24 * clamp01((sHero.p - 0.58) / 0.30);
+      // ── Tighter Desktop Pinned Choreography (Zero Dead/Blank Screens!) ──
+      const heroOp = sHero.p < 0.68 ? 1 : 1 - clamp01((sHero.p - 0.68) / 0.28);
+      const heroShift = sHero.p < 0.68 ? 0 : -22 * clamp01((sHero.p - 0.68) / 0.28);
       setStageVisual("hero", heroOp, heroShift);
 
-      // Radial Stage Visuals (strictly invisible until Hero has exited!)
-      const radialIn = clamp01((sRadial.enter - 0.68) / 0.32);
-      const radialOut = 1 - clamp01((sRadial.p - 0.78) / 0.18);
+      const radialIn = clamp01((sRadial.enter - 0.62) / 0.36);
+      const radialOut = 1 - clamp01((sRadial.p - 0.80) / 0.18);
       const radialOp = sRadial.enter < 1 ? radialIn : radialOut;
-      const radialShift = sRadial.enter < 1 ? (1 - radialIn) * 20 : -20 * (1 - radialOut);
+      const radialShift = sRadial.enter < 1 ? (1 - radialIn) * 18 : -18 * (1 - radialOut);
       setStageVisual("radial", radialOp, radialShift);
 
-      // Draw 6 radial SVG splines in lockstep with radial bloom
-      const radialBloom = sRadial.enter < 0.95 ? 0 : clamp01(sRadial.p / 0.26);
+      const radialBloom = sRadial.enter < 0.82 ? 0.15 : clamp01(0.15 + (sRadial.p / 0.24) * 0.85);
       radialSplineRefs.current.forEach((pathEl) => {
         if (!pathEl) return;
         const len = pathEl.getTotalLength ? pathEl.getTotalLength() : 420;
@@ -390,17 +455,16 @@ export default function HomePage() {
         pathEl.style.strokeDashoffset = `${(len * (1 - radialBloom)).toFixed(1)}`;
       });
 
-      // Pipeline Stage Visuals + Scroll-Scrubbed 5-Step Rail
-      const pipeIn = clamp01((sPipe.enter - 0.65) / 0.35);
-      const pipeOut = 1 - clamp01((sPipe.p - 0.86) / 0.12);
+      const pipeIn = clamp01((sPipe.enter - 0.60) / 0.38);
+      const pipeOut = 1 - clamp01((sPipe.p - 0.86) / 0.13);
       const pipeOp = sPipe.enter < 1 ? pipeIn : pipeOut;
-      const pipeShift = sPipe.enter < 1 ? (1 - pipeIn) * 20 : -20 * (1 - pipeOut);
+      const pipeShift = sPipe.enter < 1 ? (1 - pipeIn) * 18 : -18 * (1 - pipeOut);
       setStageVisual("pipeline", pipeOp, pipeShift);
 
       const pipeNorm = clamp01((sPipe.p - 0.04) / 0.80);
       st.pipelineProgress = pipeNorm;
       if (pipelineBarRef.current) {
-        pipelineBarRef.current.style.transform = `scaleX(${Math.max(0.04, pipeNorm).toFixed(4)})`;
+        pipelineBarRef.current.style.transform = `scaleX(${Math.max(0.05, pipeNorm).toFixed(4)})`;
       }
       if (sPipe.enter >= 0.85 && sPipe.leave < 0.5) {
         const nextPipeStep = Math.min(PIPELINE_STEPS.length - 1, Math.floor(pipeNorm * PIPELINE_STEPS.length));
@@ -410,11 +474,10 @@ export default function HomePage() {
         }
       }
 
-      // Architecture 6A Stage Visuals + Scroll-Scrubbed 3 Primitives
-      const archIn = clamp01((sArch.enter - 0.65) / 0.35);
+      const archIn = clamp01((sArch.enter - 0.62) / 0.36);
       const archOut = 1 - clamp01((sArch.p - 0.85) / 0.13);
       const archOp = sArch.enter < 1 ? archIn : archOut;
-      const archShift = sArch.enter < 1 ? (1 - archIn) * 20 : -20 * (1 - archOut);
+      const archShift = sArch.enter < 1 ? (1 - archIn) * 18 : -18 * (1 - archOut);
       setStageVisual("architecture", archOp, archShift);
 
       const archNorm = clamp01((sArch.p - 0.05) / 0.78);
@@ -427,31 +490,28 @@ export default function HomePage() {
         }
       }
 
-      // Connectors Stage Visuals
-      const connIn = clamp01((sConn.enter - 0.62) / 0.38);
-      const connOut = 1 - clamp01((sConn.p - 0.82) / 0.15);
+      const connIn = clamp01((sConn.enter - 0.58) / 0.40);
+      const connOut = 1 - clamp01((sConn.p - 0.82) / 0.16);
       const connOp = sConn.enter < 1 ? connIn : connOut;
-      const connShift = sConn.enter < 1 ? (1 - connIn) * 18 : -18 * (1 - connOut);
+      const connShift = sConn.enter < 1 ? (1 - connIn) * 16 : -16 * (1 - connOut);
       setStageVisual("connectors", connOp, connShift);
 
-      // ── Continuous 3D Timeline Mapping (0 overlap guarantees!) ──
+      // ── Continuous 3D Timeline Mapping (Perimeter Frame in Ledger/Ask so 3D stays tactile!) ──
       st.heroProgress = sHero.p;
       st.radialBloom = radialBloom;
 
       if (sHero.leave < 0.98) {
-        // Ch1 Hero -> morph cleanly into Radial center hub as Hero fades out
-        if (sHero.p < 0.54) {
+        if (sHero.p < 0.62) {
           st.formA = "hero";
           st.formB = "hero";
           st.blend = 0;
         } else {
           st.formA = "hero";
           st.formB = "radial";
-          st.radialBloom = 0;
-          st.blend = clamp01((sHero.p - 0.54) / 0.44);
+          st.radialBloom = 0.15;
+          st.blend = clamp01((sHero.p - 0.62) / 0.36);
         }
       } else if (sRadial.leave < 0.98) {
-        // Ch2 Radial: bloom outward 0->1, hold, then dissolve to void BEFORE Ch3 Ledger
         if (sRadial.p < 0.78) {
           st.formA = "radial";
           st.formB = "radial";
@@ -461,17 +521,15 @@ export default function HomePage() {
           st.formB = "void";
           st.blend = clamp01((sRadial.p - 0.78) / 0.20);
         }
-      } else if (sPipe.enter < 0.52) {
-        // Ch3 Ledger: completely clear 3D canvas
+      } else if (sPipe.enter < 0.48) {
         st.formA = "void";
         st.formB = "void";
         st.blend = 0;
       } else if (sPipe.leave < 0.98) {
-        // Ch4 Pipeline: materialize 6x6x6 core -> scroll-slice 5 stages -> dissolve BEFORE Ch5 Ask
         if (sPipe.enter < 1) {
           st.formA = "void";
           st.formB = "pipeline";
-          st.blend = clamp01((sPipe.enter - 0.52) / 0.48);
+          st.blend = clamp01((sPipe.enter - 0.48) / 0.52);
         } else if (sPipe.p < 0.84) {
           st.formA = "pipeline";
           st.formB = "pipeline";
@@ -481,17 +539,15 @@ export default function HomePage() {
           st.formB = "void";
           st.blend = clamp01((sPipe.p - 0.84) / 0.15);
         }
-      } else if (sArch.enter < 0.56) {
-        // Ch5 Ask the Graph + Theme Darkening Band: razor-sharp workspace, zero 3D interference
+      } else if (sArch.enter < 0.54) {
         st.formA = "void";
         st.formB = "void";
         st.blend = 0;
       } else if (sArch.leave < 0.98) {
-        // Ch6A Dark Architecture: materialize 3 slabs -> scrub layers 01..03 -> dissolve BEFORE Ch6B Quote
         if (sArch.enter < 1) {
           st.formA = "void";
           st.formB = "architecture";
-          st.blend = clamp01((sArch.enter - 0.56) / 0.44);
+          st.blend = clamp01((sArch.enter - 0.54) / 0.46);
         } else if (sArch.p < 0.84) {
           st.formA = "architecture";
           st.formB = "architecture";
@@ -501,17 +557,15 @@ export default function HomePage() {
           st.formB = "void";
           st.blend = clamp01((sArch.p - 0.84) / 0.15);
         }
-      } else if (sConn.enter < 0.52) {
-        // Ch6B Editorial Proof Quote: completely clean dark band, zero 3D behind quote!
+      } else if (sConn.enter < 0.48) {
         st.formA = "void";
         st.formB = "void";
         st.blend = 0;
       } else if (sConn.leave < 0.98) {
-        // Ch7 Connectors: materialize 4x4x4 core -> spin inside 8 splines -> dissolve WITH splines BEFORE Ch8
         if (sConn.enter < 1) {
           st.formA = "void";
           st.formB = "connectors";
-          st.blend = clamp01((sConn.enter - 0.52) / 0.48);
+          st.blend = clamp01((sConn.enter - 0.48) / 0.52);
         } else if (sConn.p < 0.82) {
           st.formA = "connectors";
           st.formB = "connectors";
@@ -522,12 +576,10 @@ export default function HomePage() {
           st.blend = clamp01((sConn.p - 0.82) / 0.16);
         }
       } else {
-        // Ch8 Climax (#0000FF): clean canvas
         st.formA = "void";
         st.formB = "void";
         st.blend = 0;
       }
-      // Keep proof ref accessed so bundler preserves it
       void sProof;
     };
 
@@ -682,10 +734,25 @@ export default function HomePage() {
     );
   }
 
-  // ── Unauthenticated 8-Chapter Scroll-Scrubbed 3D Experience ──
+  // ── Derived Interactive View Data ──
+  const activePersona = HERO_PERSONAS[heroPersona] || HERO_PERSONAS[0];
+  const activeRadialIdx = hoveredBranch !== null ? hoveredBranch : selectedBranch;
+  const activeRadialData =
+    activeRadialIdx !== null ? RADIAL_BRANCHES[activeRadialIdx] : RADIAL_BRANCHES[3];
+
+  const filteredLedgerRows = LEDGER_ROWS.filter((r) => {
+    if (ledgerFilter === "gap") return r.isGap && !simulateRemediated;
+    if (ledgerFilter === "ok") return !r.isGap || simulateRemediated;
+    return true;
+  });
+
   const currentPipeline = PIPELINE_STEPS[pipelineStep] || PIPELINE_STEPS[0];
   const currentProof = PROOF_NOTES[proofIdx] || PROOF_NOTES[0];
   const nodeById = Object.fromEntries(ASK_GRAPH_NODES.map((n) => [n.id, n]));
+  const inspectedNode = nodeById[inspectedNodeId] || ASK_GRAPH_NODES[3];
+
+  const activeTileIdx = hoveredTileIndex !== null ? hoveredTileIndex : lockedTileIndex;
+  const activeTileData = activeTileIdx !== null ? CONNECTOR_TILES[activeTileIdx] : null;
 
   const radialHub = projected.radialHub || FALLBACK_RADIAL_HUB;
   const radialPts =
@@ -693,7 +760,6 @@ export default function HomePage() {
   const heroPts =
     projected.hero?.length === 3 ? projected.hero : FALLBACK_HERO_ANCHORS;
 
-  // Map full-viewport projected Y% into the top-[58px] sticky stage coordinate space
   const vhSafe = typeof window !== "undefined" ? Math.max(600, window.innerHeight) : 900;
   const toStageYPct = (viewportYPct) => {
     const px = (viewportYPct / 100) * vhSafe - 58;
@@ -714,17 +780,23 @@ export default function HomePage() {
         backgroundColor: isDark ? "#1A1A19" : "#ECEAE4",
       }}
     >
-      {/* SINGLE PERSISTENT SCROLL-SCRUBBED WEBGL 3D CANVAS */}
+      {/* SINGLE PERSISTENT INTERACTIVE WEBGL 3D CANVAS (Raycaster + Cursor Ripple!) */}
       <ExperienceCanvas
         scrollStateRef={scrollStateRef}
         isDarkTheme={isDark}
+        heroPersona={heroPersona}
         hoveredCluster={hoveredCluster}
+        selectedBranch={selectedBranch}
         hoveredBranch={hoveredBranch}
-        hoveredTileIndex={hoveredTileIndex}
+        hoveredPipeLayer={hoveredPipeLayer}
+        hoveredArchSlab={hoveredArchSlab}
+        hoveredTileIndex={activeTileIdx}
         onProjectedAnchors={setProjected}
+        onDirect3DHover={handleDirect3DHover}
+        onDirect3DClick={handleDirect3DClick}
       />
 
-      {/* RIGHT-EDGE CONTINUOUS NARRATIVE SCROLL SPINE (Desktop xl+, never overlaps 1280px container) */}
+      {/* RIGHT-EDGE CONTINUOUS NARRATIVE SCROLL SPINE */}
       <nav
         aria-label="Navigasi babak cerita"
         className="fixed right-3 top-1/2 z-[15] hidden -translate-y-1/2 flex-col items-end gap-2.5 xl:flex 2xl:right-5"
@@ -742,7 +814,6 @@ export default function HomePage() {
           {CHAPTER_NAV[activeChapterIdx]?.num} · {CHAPTER_NAV[activeChapterIdx]?.label}
         </div>
         <div className="relative flex flex-col items-center gap-2.5 py-1">
-          {/* Continuous Vertical Track & Scroll Fill */}
           <div
             className={cx(
               "pointer-events-none absolute bottom-1 top-1 w-px",
@@ -794,43 +865,43 @@ export default function HomePage() {
         </div>
       </nav>
 
-      {/* DOM Content Layer sitting cleanly above persistent WebGL Canvas */}
+      {/* DOM Content Layer */}
       <div className="relative z-[2]">
         {/* ════════════════════════════════════════════════════════
-            CHAPTER 1 — HERO: CHAOS TO ORDER (Pinned 168vh Stage)
+            CHAPTER 1 — HERO: LIVE PERSONA SWITCHER + INTERACTIVE 3D CUBES
             ════════════════════════════════════════════════════════ */}
-        <section ref={registerSection("hero")} className="relative lg:h-[168vh]">
+        <section ref={registerSection("hero")} className="relative lg:h-[146vh]">
           <div
             ref={registerStage("hero")}
-            className="mx-auto flex min-h-[calc(100dvh-58px)] max-w-[1280px] flex-col justify-between px-5 pt-8 pb-8 will-change-transform md:px-8 md:pt-11 md:pb-9 lg:sticky lg:top-[58px] lg:h-[calc(100dvh-58px)] xl:px-10"
+            className="mx-auto flex min-h-[calc(100dvh-58px)] max-w-[1280px] flex-col justify-between px-5 pt-7 pb-7 will-change-transform md:px-8 md:pt-10 md:pb-8 lg:sticky lg:top-[58px] lg:h-[calc(100dvh-58px)] xl:px-10"
           >
-            {/* Projected 3D->2D Floating Tooltip when hovering Hero cluster (Desktop) */}
+            {/* Projected 3D->2D Floating Tooltip on direct 3D or card hover */}
             <AnimatePresence>
               {hoveredCluster !== null && heroPts[hoveredCluster] && (
                 <motion.div
-                  key={hoveredCluster}
+                  key={`${heroPersona}-${hoveredCluster}`}
                   initial={{ opacity: 0, y: 6 }}
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, y: 4 }}
-                  transition={{ duration: 0.18, ease: EASE_INERTIAL }}
+                  transition={{ duration: 0.16, ease: EASE_INERTIAL }}
                   className="pointer-events-none fixed z-[8] hidden -translate-x-1/2 -translate-y-full lg:flex lg:flex-col lg:items-center"
                   style={{
                     left: `${heroPts[hoveredCluster].xPct}%`,
-                    top: `${Math.max(22, heroPts[hoveredCluster].yPct - 10)}%`,
+                    top: `${Math.max(22, heroPts[hoveredCluster].yPct - 11)}%`,
                   }}
                 >
                   <div className="border border-brand bg-white/95 px-3 py-1.5 font-mono text-[10.5px] font-semibold tracking-[0.06em] text-[#141413] shadow-sm">
-                    {HERO_CLUSTERS[hoveredCluster].tooltip}
+                    {activePersona.clusters[hoveredCluster].tooltip}
                   </div>
-                  <span className="h-5 w-px bg-brand" />
+                  <span className="h-4 w-px bg-brand" />
                   <span className="h-2 w-2 rounded-full bg-brand" />
                 </motion.div>
               )}
             </AnimatePresence>
 
             {/* Staircase Headline + Top-Right Blue-Rule Callout */}
-            <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-[1.35fr_0.65fr]">
-              <h1 className="font-display text-[clamp(2.5rem,5.4vw,4.9rem)] font-medium leading-[0.95] tracking-[-0.04em]">
+            <div className="grid grid-cols-1 items-start gap-7 lg:grid-cols-[1.35fr_0.65fr]">
+              <h1 className="font-display text-[clamp(2.45rem,5.2vw,4.75rem)] font-medium leading-[0.95] tracking-[-0.04em]">
                 <motion.span
                   initial={{ opacity: 0, y: 18 }}
                   animate={{ opacity: 1, y: 0 }}
@@ -863,11 +934,11 @@ export default function HomePage() {
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.55, delay: 0.18, ease: EASE_INERTIAL }}
                 className={cx(
-                  "flex flex-col gap-5 border-l-2 pl-5 lg:mt-3",
+                  "flex flex-col gap-4 border-l-2 pl-5 lg:mt-2",
                   isDarkStage ? "border-[#7B8BFF]" : "border-brand"
                 )}
               >
-                <p className="text-[16px] font-medium leading-[1.52]">
+                <p className="text-[15.5px] font-medium leading-[1.5]">
                   Lihat konsep mana yang sudah kokoh dan mana yang rapuh — ditelusuri dari setiap jawaban sampai ke akar prasyaratnya.
                 </p>
                 <div className="flex flex-wrap items-center gap-3">
@@ -885,10 +956,43 @@ export default function HomePage() {
               </motion.div>
             </div>
 
-            {/* Interactive 3-Cluster Hover Strip synced to live 3D WebGL cubes */}
-            <div className="my-8 flex flex-1 flex-col justify-end md:my-10">
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-3 lg:ml-auto lg:w-[68%]">
-                {HERO_CLUSTERS.map((cl) => {
+            {/* Interactive Persona Simulator + 3-Cluster Live Strip */}
+            <div className="my-6 flex flex-1 flex-col justify-end gap-2.5">
+              <div className="flex flex-wrap items-center justify-between gap-2 lg:ml-auto lg:w-[68%]">
+                <div className="flex flex-wrap items-center gap-1.5" role="tablist" aria-label="Simulasi profil siswa">
+                  {HERO_PERSONAS.map((p) => {
+                    const active = heroPersona === p.id;
+                    return (
+                      <button
+                        key={p.id}
+                        type="button"
+                        role="tab"
+                        aria-selected={active}
+                        onClick={() => setHeroPersona(p.id)}
+                        className={cx(
+                          "border px-2.5 py-1 font-mono text-[10.5px] font-semibold transition-colors",
+                          active
+                            ? isDarkStage
+                              ? "border-[#7B8BFF] bg-[#7B8BFF] text-[#141413]"
+                              : "border-brand bg-brand text-white"
+                            : isDarkStage
+                            ? "border-white/15 bg-[#1A1A19]/80 text-[#A39F96] hover:border-white/35"
+                            : "border-black/15 bg-[#F6F4EF]/85 text-[#63615C] hover:border-black/35"
+                        )}
+                      >
+                        {p.label}
+                      </button>
+                    );
+                  })}
+                </div>
+                <span className="hidden items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.08em] opacity-65 sm:inline-flex">
+                  <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-brand" />
+                  Sentuh / klik kubus 3D
+                </span>
+              </div>
+
+              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3 lg:ml-auto lg:w-[68%]">
+                {activePersona.clusters.map((cl) => {
                   const isHov = hoveredCluster === cl.id;
                   return (
                     <button
@@ -898,18 +1002,19 @@ export default function HomePage() {
                       onMouseLeave={() => setHoveredCluster(null)}
                       onFocus={() => setHoveredCluster(cl.id)}
                       onBlur={() => setHoveredCluster(null)}
+                      onClick={() => setHeroPersona((prev) => (prev + 1) % HERO_PERSONAS.length)}
                       className={cx(
-                        "flex flex-col items-start gap-1 border px-3.5 py-3 text-left transition-colors duration-200",
+                        "flex flex-col items-start gap-1 border px-3.5 py-2.5 text-left transition-all duration-200",
                         isHov
                           ? isDarkStage
-                            ? "border-[#7B8BFF] bg-[#242422]/95"
-                            : "border-brand bg-white/95"
+                            ? "-translate-y-0.5 border-[#7B8BFF] bg-[#242422]/95"
+                            : "-translate-y-0.5 border-brand bg-white/95 shadow-sm"
                           : isDarkStage
-                          ? "border-white/15 bg-[#1A1A19]/75 hover:border-white/30"
-                          : "border-black/12 bg-[#ECEAE4]/80 hover:border-black/25"
+                          ? "border-white/15 bg-[#1A1A19]/78 hover:border-white/30"
+                          : "border-black/12 bg-[#ECEAE4]/82 hover:border-black/28"
                       )}
                     >
-                      <span className="flex items-center gap-2 font-mono text-[10.5px] uppercase tracking-[0.08em] opacity-70">
+                      <span className="flex items-center gap-2 font-mono text-[10px] uppercase tracking-[0.08em] opacity-70">
                         <span
                           className={cx(
                             "h-1.5 w-1.5 rounded-full",
@@ -919,7 +1024,7 @@ export default function HomePage() {
                         {cl.code}
                       </span>
                       <span className="font-display text-[14px] font-medium">{cl.label}</span>
-                      <span className="font-mono text-[11px] tabular-nums opacity-75">
+                      <span className="font-mono text-[11px] font-semibold tabular-nums text-accent">
                         {cl.metric}
                       </span>
                     </button>
@@ -928,10 +1033,10 @@ export default function HomePage() {
               </div>
             </div>
 
-            {/* Bottom Safe-Margin Framing Labels */}
+            {/* Bottom Safe-Margin Framing Labels (strictly single row on desktop) */}
             <div
               className={cx(
-                "flex flex-wrap items-center justify-between gap-4 border-t pt-4 font-mono text-[11px] uppercase tracking-[0.08em]",
+                "flex flex-wrap items-center justify-between gap-4 border-t pt-3.5 font-mono text-[11px] uppercase tracking-[0.08em]",
                 isDarkStage ? "border-white/12 text-[#A39F96]" : "border-black/12 text-[#63615C]"
               )}
             >
@@ -948,14 +1053,14 @@ export default function HomePage() {
         </section>
 
         {/* ════════════════════════════════════════════════════════
-            CHAPTER 2 — RADIAL CONCEPT GRAPH (Pinned 180vh + 6 Blue Splines)
+            CHAPTER 2 — RADIAL 6 PILLARS + INTERACTIVE CONCEPT INSPECTOR
             ════════════════════════════════════════════════════════ */}
-        <section ref={registerSection("radial")} className="relative lg:h-[180vh]">
+        <section ref={registerSection("radial")} className="relative lg:h-[162vh]">
           <div
             ref={registerStage("radial")}
-            className="relative mx-auto flex min-h-[85vh] max-w-[1280px] flex-col justify-between px-5 py-14 will-change-transform md:px-8 lg:sticky lg:top-[58px] lg:h-[calc(100dvh-58px)] lg:py-10 xl:px-10"
+            className="relative mx-auto flex min-h-[85vh] max-w-[1280px] flex-col justify-between px-5 py-12 will-change-transform md:px-8 lg:sticky lg:top-[58px] lg:h-[calc(100dvh-58px)] lg:py-9 xl:px-10"
           >
-            {/* 6 Live Curved Blue SVG Splines + Animated Data Pulses connecting Hub -> 6 Clusters */}
+            {/* 6 Live Curved Blue SVG Splines + Animated Data Pulses */}
             <svg
               viewBox="0 0 1000 600"
               preserveAspectRatio="none"
@@ -970,11 +1075,11 @@ export default function HomePage() {
                 const ctrlX = hx + (tx - hx) * 0.45;
                 const ctrlY = Math.min(hy, ty) - 22;
                 const d = `M ${hx} ${hy} Q ${ctrlX} ${ctrlY}, ${tx} ${ty}`;
-                const active = hoveredBranch === i;
-                const dim = hoveredBranch !== null && !active;
+                const active = activeRadialIdx === i;
+                const dim = hoveredBranch !== null && hoveredBranch !== i;
 
                 return (
-                  <g key={i} style={{ opacity: dim ? 0.18 : 1, transition: "opacity 220ms ease" }}>
+                  <g key={i} style={{ opacity: dim ? 0.2 : 1, transition: "opacity 220ms ease" }}>
                     <path
                       ref={(el) => {
                         radialSplineRefs.current[i] = el;
@@ -982,15 +1087,23 @@ export default function HomePage() {
                       id={`radial-spline-${i}`}
                       d={d}
                       fill="none"
-                      stroke={active ? (isDarkStage ? "#7B8BFF" : "#0000FF") : isDarkStage ? "rgba(123,139,255,0.45)" : "rgba(0,0,255,0.34)"}
-                      strokeWidth={active ? "2.4" : "1.2"}
+                      stroke={
+                        active
+                          ? isDarkStage
+                            ? "#7B8BFF"
+                            : "#0000FF"
+                          : isDarkStage
+                          ? "rgba(123,139,255,0.42)"
+                          : "rgba(0,0,255,0.3)"
+                      }
+                      strokeWidth={active ? "2.5" : "1.2"}
                     />
                     <circle
-                      r={active ? "3.8" : "2.4"}
+                      r={active ? "4" : "2.4"}
                       fill={isDarkStage ? "#7B8BFF" : "#0000FF"}
                     >
                       <animateMotion
-                        dur={active ? "1.35s" : `${2.6 + (i % 3) * 0.4}s`}
+                        dur={active ? "1.25s" : `${2.5 + (i % 3) * 0.4}s`}
                         repeatCount="indefinite"
                         path={d}
                       />
@@ -998,133 +1111,202 @@ export default function HomePage() {
                   </g>
                 );
               })}
-              {/* Hub Halo Anchor */}
               <circle
                 cx={radialHub.xPct * 10}
                 cy={toStageYPct(radialHub.yPct) * 6}
-                r="5"
+                r="5.5"
                 fill={isDarkStage ? "#7B8BFF" : "#0000FF"}
               />
             </svg>
 
-            {/* Projected Floating Badge when hovering any radial branch (Desktop) */}
-            <AnimatePresence>
-              {hoveredBranch !== null && radialPts[hoveredBranch] && (
-                <motion.div
-                  key={hoveredBranch}
-                  initial={{ opacity: 0, y: 6 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: 4 }}
-                  transition={{ duration: 0.18, ease: EASE_INERTIAL }}
-                  className="pointer-events-none absolute z-[8] hidden -translate-x-1/2 -translate-y-full border border-brand bg-white/95 px-2.5 py-1 font-mono text-[10.5px] font-semibold text-[#141413] shadow-sm lg:block"
-                  style={{
-                    left: `${radialPts[hoveredBranch].xPct}%`,
-                    top: `${Math.max(26, radialPts[hoveredBranch].yPct - 12)}%`,
-                  }}
-                >
-                  {RADIAL_BRANCHES[hoveredBranch].title} · {RADIAL_BRANCHES[hoveredBranch].metric}
-                </motion.div>
-              )}
-            </AnimatePresence>
-
             <div className="relative z-[3] mx-auto max-w-3xl text-center">
               <span className="font-mono text-[11px] uppercase tracking-[0.08em] opacity-65">
-                02 · PEMETAAN KONSEP RADIAL
+                02 · PEMETAAN KONSEP RADIAL · KLIK GUGUS 3D ATAU PILAR
               </span>
-              <h2 className="mt-3 font-display text-[clamp(2rem,4.2vw,3.5rem)] font-medium leading-[1.04] tracking-[-0.03em]">
+              <h2 className="mt-2.5 font-display text-[clamp(1.95rem,4vw,3.35rem)] font-medium leading-[1.04] tracking-[-0.03em]">
                 Setiap jawaban terhubung ke{" "}
                 <span className={isDarkStage ? "text-[#7B8BFF]" : "text-brand"}>
                   enam pilar kompetensi
                 </span>
                 .
               </h2>
-              <p className="mx-auto mt-3.5 max-w-2xl text-[15px] leading-relaxed opacity-75">
-                Arahkan kursor pada cabang kurikulum di bawah untuk menyorot aliran spline biru, gugus konsep 3D, dan sebaran bukti penguasaannya.
-              </p>
             </div>
 
             {/* Breathing stage for 3D Radial Arc + Curved Blue Splines */}
-            <div className="min-h-[210px] flex-1 md:min-h-[260px]" aria-hidden="true" />
+            <div className="min-h-[190px] flex-1 md:min-h-[235px]" aria-hidden="true" />
 
-            {/* 6 Interactive Branch Cards with fixed tabular metrics */}
-            <div className="relative z-[3] grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
-              {RADIAL_BRANCHES.map((br) => {
-                const active = hoveredBranch === br.id;
-                return (
-                  <button
-                    key={br.id}
-                    type="button"
-                    onMouseEnter={() => setHoveredBranch(br.id)}
-                    onMouseLeave={() => setHoveredBranch(null)}
-                    onFocus={() => setHoveredBranch(br.id)}
-                    onBlur={() => setHoveredBranch(null)}
-                    className={cx(
-                      "flex flex-col justify-between gap-2 border p-3.5 text-left transition-colors duration-200",
-                      active
-                        ? isDarkStage
-                          ? "border-[#7B8BFF] bg-[#242422]/95"
-                          : "border-brand bg-white/95"
-                        : isDarkStage
-                        ? "border-white/12 bg-[#1A1A19]/80 hover:border-white/30"
-                        : "border-black/12 bg-[#F6F4EF]/88 hover:border-black/30"
-                    )}
-                  >
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="font-mono text-[10.5px] font-semibold tracking-[0.06em] opacity-70">
-                        0{br.id + 1}
-                      </span>
+            {/* Bottom Interactive Pillar Cards + Live Concept Breakdown Strip */}
+            <div className="relative z-[3] flex flex-col gap-2.5">
+              {/* Live Concept Breakdown Strip for Selected/Hovered Pillar */}
+              {activeRadialData && (
+                <div
+                  className={cx(
+                    "flex flex-wrap items-center justify-between gap-3 border px-4 py-2.5",
+                    isDarkStage
+                      ? "border-[#7B8BFF]/50 bg-[#242422]/95"
+                      : "border-brand/40 bg-white/92"
+                  )}
+                >
+                  <div className="flex items-center gap-2.5 font-mono text-[11.5px]">
+                    <span className="h-2 w-2 rounded-full bg-brand" />
+                    <span className="font-semibold">{activeRadialData.title}</span>
+                    <span className="opacity-60">· Rata-rata Mastery</span>
+                    <span className="font-semibold tabular-nums text-accent">
+                      {activeRadialData.mastery}
+                    </span>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    {activeRadialData.concepts.map((c) => (
                       <span
+                        key={c.name}
                         className={cx(
-                          "h-2 w-2 rounded-full transition-transform",
-                          active
-                            ? isDarkStage
-                              ? "scale-125 bg-[#7B8BFF]"
-                              : "scale-125 bg-brand"
-                            : "bg-current opacity-25"
+                          "inline-flex items-center gap-1.5 border px-2.5 py-0.5 font-mono text-[10.5px] tabular-nums",
+                          c.state.includes("GAP")
+                            ? "border-brand bg-brand text-white font-semibold"
+                            : isDarkStage
+                            ? "border-white/15 bg-[#1A1A19] text-[#ECEAE4]"
+                            : "border-black/12 bg-[#F6F4EF] text-[#141413]"
                         )}
-                      />
-                    </div>
-                    <div>
-                      <div className="font-mono text-[11px] font-semibold tracking-[0.04em]">
-                        {br.title}
+                      >
+                        <span>{c.name}</span>
+                        <span className="opacity-80">{c.pct}</span>
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-6">
+                {RADIAL_BRANCHES.map((br) => {
+                  const active = activeRadialIdx === br.id;
+                  return (
+                    <button
+                      key={br.id}
+                      type="button"
+                      onClick={() => setSelectedBranch(br.id)}
+                      onMouseEnter={() => setHoveredBranch(br.id)}
+                      onMouseLeave={() => setHoveredBranch(null)}
+                      onFocus={() => setHoveredBranch(br.id)}
+                      onBlur={() => setHoveredBranch(null)}
+                      className={cx(
+                        "flex flex-col justify-between gap-1.5 border p-3 text-left transition-all duration-200",
+                        active
+                          ? isDarkStage
+                            ? "-translate-y-0.5 border-[#7B8BFF] bg-[#242422]/95"
+                            : "-translate-y-0.5 border-brand bg-white/95 shadow-sm"
+                          : isDarkStage
+                          ? "border-white/12 bg-[#1A1A19]/80 hover:border-white/30"
+                          : "border-black/12 bg-[#F6F4EF]/88 hover:border-black/30"
+                      )}
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-mono text-[10.5px] font-semibold tracking-[0.06em] opacity-70">
+                          0{br.id + 1}
+                        </span>
+                        <span className="font-mono text-[11px] font-semibold tabular-nums text-accent">
+                          {br.mastery}
+                        </span>
                       </div>
-                      <div className="mt-1 text-[12px] opacity-70">{br.sub}</div>
-                    </div>
-                    <div className="border-t border-current/10 pt-2 font-mono text-[11.5px] font-semibold tabular-nums">
-                      {br.metric}
-                    </div>
-                  </button>
-                );
-              })}
+                      <div>
+                        <div className="font-mono text-[11px] font-semibold tracking-[0.04em]">
+                          {br.title}
+                        </div>
+                        <div className="mt-0.5 text-[11.5px] opacity-70">{br.sub}</div>
+                      </div>
+                      <div className="border-t border-current/10 pt-1.5 font-mono text-[11px] tabular-nums opacity-80">
+                        {br.metric}
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
             </div>
           </div>
         </section>
 
         {/* ════════════════════════════════════════════════════════
-            CHAPTER 3 — EVIDENCE & CONCEPT RESOLUTION LEDGER (Clean Flow)
+            CHAPTER 3 — EVIDENCE LEDGER + LIVE REMEDIATION SIMULATOR
             ════════════════════════════════════════════════════════ */}
         <section
           ref={registerSection("ledger")}
-          className="relative mx-auto max-w-[1280px] px-5 py-20 md:px-8 md:py-28 xl:px-10"
+          className="relative mx-auto max-w-[1280px] px-5 py-20 md:px-8 md:py-24 xl:px-10"
         >
-          <div className="grid grid-cols-1 items-end gap-6 lg:grid-cols-[1.2fr_0.8fr]">
+          <div className="grid grid-cols-1 items-end gap-6 lg:grid-cols-[1.15fr_0.85fr]">
             <div>
               <span className="font-mono text-[11px] uppercase tracking-[0.08em] opacity-65">
-                03 · REKAM BUKTI &amp; RESOLUSI KONSEP
+                03 · REKAM BUKTI &amp; SIMULASI REMEDIASI
               </span>
-              <h2 className="mt-3 font-display text-[clamp(2rem,4.2vw,3.6rem)] font-medium leading-[1.02] tracking-[-0.03em]">
+              <h2 className="mt-3 font-display text-[clamp(2rem,4.2vw,3.5rem)] font-medium leading-[1.02] tracking-[-0.03em]">
                 Setiap nilai punya alamat bukti
                 <span className={isDarkStage ? "text-[#7B8BFF]" : "text-brand"}>.</span>
               </h2>
             </div>
             <p className="text-[15px] leading-relaxed opacity-75">
-              Klik baris konsep mana saja untuk membuka rekam jawaban asli dari server, pola kesalahan, dan tingkat keyakinan diagnosis.
+              Klik baris untuk mengaudit rekam jawaban server, atau aktifkan <strong>Simulasi Remediasi P1</strong> untuk melihat dampak perbaikan akar prasyarat ke konsep turunan.
             </p>
+          </div>
+
+          {/* Interactive Filter & Live Remediation Simulation Toolbar */}
+          <div className="mt-8 flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center gap-1.5" role="tablist" aria-label="Filter status konsep">
+              {[
+                { key: "all", label: "Semua Konsep (5)" },
+                { key: "gap", label: "Perlu Fokus" },
+                { key: "ok", label: "Stabil / Terverifikasi" },
+              ].map((f) => {
+                const active = ledgerFilter === f.key;
+                return (
+                  <button
+                    key={f.key}
+                    type="button"
+                    role="tab"
+                    aria-selected={active}
+                    onClick={() => setLedgerFilter(f.key)}
+                    className={cx(
+                      "border px-3 py-1.5 font-mono text-[11px] font-medium transition-colors",
+                      active
+                        ? isDarkStage
+                          ? "border-[#7B8BFF] bg-[#7B8BFF]/15 text-[#7B8BFF]"
+                          : "border-brand bg-brand/[0.08] text-brand font-semibold"
+                        : isDarkStage
+                        ? "border-white/15 text-[#A39F96] hover:border-white/30"
+                        : "border-black/12 bg-white/60 text-[#63615C] hover:border-black/30"
+                    )}
+                  >
+                    {f.label}
+                  </button>
+                );
+              })}
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setSimulateRemediated((v) => !v)}
+              aria-pressed={simulateRemediated}
+              className={cx(
+                "inline-flex min-h-[38px] items-center gap-2.5 border px-4 py-1.5 font-mono text-[11.5px] font-semibold transition-all",
+                simulateRemediated
+                  ? "border-brand bg-brand text-white shadow-sm"
+                  : isDarkStage
+                  ? "border-[#7B8BFF] bg-[#242422] text-[#7B8BFF] hover:bg-[#7B8BFF]/15"
+                  : "border-brand bg-white text-brand hover:bg-brand/[0.06]"
+              )}
+            >
+              <span
+                className={cx(
+                  "h-2 w-2 rounded-full",
+                  simulateRemediated ? "bg-white" : "animate-pulse bg-brand"
+                )}
+              />
+              {simulateRemediated
+                ? "Status: Pasca-Remediasi P1 (Klik untuk Reset)"
+                : "Simulasikan Remediasi P1 →"}
+            </button>
           </div>
 
           <div
             className={cx(
-              "corner-ticks mt-10 border",
+              "corner-ticks mt-4 border",
               isDarkStage
                 ? "border-white/15 bg-[#242422]/95"
                 : "border-black/15 bg-[#F6F4EF]/95"
@@ -1132,7 +1314,7 @@ export default function HomePage() {
           >
             <div
               className={cx(
-                "hidden grid-cols-[2.2fr_0.8fr_0.8fr_0.9fr_1fr_32px] items-center gap-4 border-b px-5 py-3 font-mono text-[11px] uppercase tracking-[0.08em] opacity-65 md:grid",
+                "hidden grid-cols-[2.2fr_0.8fr_0.8fr_0.9fr_1.1fr_32px] items-center gap-4 border-b px-5 py-3 font-mono text-[11px] uppercase tracking-[0.08em] opacity-65 md:grid",
                 isDarkStage ? "border-white/12" : "border-black/12"
               )}
             >
@@ -1145,146 +1327,166 @@ export default function HomePage() {
             </div>
 
             <div className={cx("divide-y", isDarkStage ? "divide-white/12" : "divide-black/12")}>
-              {LEDGER_ROWS.map((row) => {
-                const isOpen = expandedRow === row.id;
-                return (
-                  <div key={row.id}>
-                    <button
-                      type="button"
-                      onClick={() => setExpandedRow(isOpen ? null : row.id)}
-                      aria-expanded={isOpen}
-                      className={cx(
-                        "grid w-full grid-cols-[1fr_auto] items-center gap-3 px-5 py-4 text-left transition-colors md:grid-cols-[2.2fr_0.8fr_0.8fr_0.9fr_1fr_32px]",
-                        isOpen
-                          ? isDarkStage
-                            ? "border-l-2 border-l-[#7B8BFF] bg-[#7B8BFF]/10"
-                            : "border-l-2 border-l-brand bg-brand/[0.06]"
-                          : isDarkStage
-                          ? "hover:bg-white/[0.03]"
-                          : "hover:bg-black/[0.02]"
-                      )}
-                    >
-                      <span className="font-display text-[15.5px] font-medium">{row.concept}</span>
-                      <span className="font-mono text-[14px] font-semibold tabular-nums md:block">
-                        {row.score}
-                      </span>
-                      <span className="hidden font-mono text-[13px] tabular-nums opacity-75 md:block">
-                        {row.evidence}
-                      </span>
-                      <span className="hidden font-mono text-[13px] tabular-nums opacity-75 md:block">
-                        {row.confidence}
-                      </span>
-                      <span className="hidden md:block">
+              {filteredLedgerRows.length === 0 ? (
+                <div className="px-5 py-8 text-center font-mono text-[12.5px] opacity-70">
+                  Seluruh celah konsep P1 telah teratasi pada simulasi pasca-remediasi!
+                </div>
+              ) : (
+                filteredLedgerRows.map((row) => {
+                  const isOpen = expandedRow === row.id;
+                  const dispScore = simulateRemediated ? row.remediatedScore : row.score;
+                  const dispEv = simulateRemediated ? row.remediatedEvidence : row.evidence;
+                  const dispConf = simulateRemediated ? row.remediatedConfidence : row.confidence;
+                  const dispStatus = simulateRemediated ? row.remediatedStatus : row.status;
+                  const dispIsGap = row.isGap && !simulateRemediated;
+
+                  return (
+                    <div key={row.id}>
+                      <button
+                        type="button"
+                        onClick={() => setExpandedRow(isOpen ? null : row.id)}
+                        aria-expanded={isOpen}
+                        className={cx(
+                          "grid w-full grid-cols-[1fr_auto] items-center gap-3 px-5 py-4 text-left transition-colors md:grid-cols-[2.2fr_0.8fr_0.8fr_0.9fr_1.1fr_32px]",
+                          isOpen
+                            ? isDarkStage
+                              ? "border-l-2 border-l-[#7B8BFF] bg-[#7B8BFF]/10"
+                              : "border-l-2 border-l-brand bg-brand/[0.06]"
+                            : isDarkStage
+                            ? "hover:bg-white/[0.03]"
+                            : "hover:bg-black/[0.02]"
+                        )}
+                      >
+                        <span className="font-display text-[15.5px] font-medium">{row.concept}</span>
                         <span
                           className={cx(
-                            "inline-block border px-2 py-0.5 font-mono text-[10.5px] font-medium tracking-[0.04em]",
-                            row.isGap
-                              ? isDarkStage
-                                ? "border-[#7B8BFF]/60 text-[#7B8BFF]"
-                                : "border-brand/50 text-brand"
-                              : isDarkStage
-                              ? "border-white/20 text-[#A39F96]"
-                              : "border-black/15 text-[#63615C]"
+                            "font-mono text-[14px] font-semibold tabular-nums md:block",
+                            simulateRemediated && row.isGap && "text-brand"
                           )}
                         >
-                          {row.status}
+                          {dispScore}
                         </span>
-                      </span>
-                      <span className="hidden justify-end md:flex">
-                        <IconChevronDown
-                          size={15}
-                          className={cx("transition-transform duration-200", isOpen && "rotate-180")}
-                        />
-                      </span>
-                    </button>
-
-                    <AnimatePresence initial={false}>
-                      {isOpen && (
-                        <motion.div
-                          initial={{ height: 0, opacity: 0 }}
-                          animate={{ height: "auto", opacity: 1 }}
-                          exit={{ height: 0, opacity: 0 }}
-                          transition={{ duration: 0.28, ease: EASE_INERTIAL }}
-                          className="overflow-hidden"
-                        >
-                          <div
+                        <span className="hidden font-mono text-[13px] tabular-nums opacity-75 md:block">
+                          {dispEv}
+                        </span>
+                        <span className="hidden font-mono text-[13px] tabular-nums opacity-75 md:block">
+                          {dispConf}
+                        </span>
+                        <span className="hidden md:block">
+                          <span
                             className={cx(
-                              "border-t px-5 py-4",
-                              isDarkStage
-                                ? "border-white/10 bg-[#1A1A19]/70"
-                                : "border-black/10 bg-white/75"
+                              "inline-block border px-2 py-0.5 font-mono text-[10.5px] font-semibold tracking-[0.04em]",
+                              dispIsGap
+                                ? isDarkStage
+                                  ? "border-[#7B8BFF] bg-[#7B8BFF]/15 text-[#7B8BFF]"
+                                  : "border-brand bg-brand/[0.08] text-brand"
+                                : simulateRemediated && row.isGap
+                                ? "border-brand bg-brand text-white"
+                                : isDarkStage
+                                ? "border-white/20 text-[#A39F96]"
+                                : "border-black/15 text-[#63615C]"
                             )}
                           >
-                            <div className="mb-2.5 font-mono text-[10.5px] uppercase tracking-[0.08em] opacity-60">
-                              Rekam Jawaban Asli (Server-Scored)
-                            </div>
-                            <div className="flex flex-col gap-2">
-                              {row.records.map((rec) => (
-                                <div
-                                  key={rec.ref}
-                                  className={cx(
-                                    "flex flex-wrap items-center justify-between gap-3 border px-3.5 py-2.5 font-mono text-[12px]",
-                                    isDarkStage ? "border-white/10" : "border-black/10"
-                                  )}
-                                >
-                                  <div className="flex items-center gap-3">
-                                    <span className={isDarkStage ? "text-[#7B8BFF]" : "text-brand"}>
-                                      {rec.ref}
-                                    </span>
-                                    <span className="font-sans text-[13px] font-medium">
-                                      {rec.source}
-                                    </span>
-                                  </div>
-                                  <div className="flex items-center gap-3">
-                                    <span className="border border-current/20 px-2 py-0.5 text-[10.5px] opacity-75">
-                                      {rec.tag}
-                                    </span>
-                                    <span
+                            {dispStatus}
+                          </span>
+                        </span>
+                        <span className="hidden justify-end md:flex">
+                          <IconChevronDown
+                            size={15}
+                            className={cx("transition-transform duration-200", isOpen && "rotate-180")}
+                          />
+                        </span>
+                      </button>
+
+                      <AnimatePresence initial={false}>
+                        {isOpen && (
+                          <motion.div
+                            initial={{ height: 0, opacity: 0 }}
+                            animate={{ height: "auto", opacity: 1 }}
+                            exit={{ height: 0, opacity: 0 }}
+                            transition={{ duration: 0.26, ease: EASE_INERTIAL }}
+                            className="overflow-hidden"
+                          >
+                            <div
+                              className={cx(
+                                "border-t px-5 py-4",
+                                isDarkStage
+                                  ? "border-white/10 bg-[#1A1A19]/70"
+                                  : "border-black/10 bg-white/80"
+                              )}
+                            >
+                              <div className="mb-2.5 font-mono text-[10.5px] uppercase tracking-[0.08em] opacity-60">
+                                Rekam Jawaban Asli (Server-Scored)
+                              </div>
+                              <div className="flex flex-col gap-2">
+                                {row.records.map((rec) => {
+                                  const res = simulateRemediated ? rec.remediatedResult : rec.result;
+                                  return (
+                                    <div
+                                      key={rec.ref}
                                       className={cx(
-                                        "w-14 text-right font-semibold",
-                                        rec.result === "SALAH"
-                                          ? isDarkStage
-                                            ? "text-[#7B8BFF]"
-                                            : "text-brand"
-                                          : "opacity-75"
+                                        "flex flex-wrap items-center justify-between gap-3 border px-3.5 py-2.5 font-mono text-[12px]",
+                                        isDarkStage ? "border-white/10" : "border-black/10"
                                       )}
                                     >
-                                      {rec.result}
-                                    </span>
-                                  </div>
-                                </div>
-                              ))}
+                                      <div className="flex items-center gap-3">
+                                        <span className={isDarkStage ? "text-[#7B8BFF]" : "text-brand"}>
+                                          {rec.ref}
+                                        </span>
+                                        <span className="font-sans text-[13px] font-medium">
+                                          {rec.source}
+                                        </span>
+                                      </div>
+                                      <div className="flex items-center gap-3">
+                                        <span className="border border-current/20 px-2 py-0.5 text-[10.5px] opacity-75">
+                                          {rec.tag}
+                                        </span>
+                                        <span
+                                          className={cx(
+                                            "min-w-[96px] text-right font-semibold",
+                                            res === "SALAH"
+                                              ? isDarkStage
+                                                ? "text-[#7B8BFF]"
+                                                : "text-brand"
+                                              : "opacity-80"
+                                          )}
+                                        >
+                                          {res}
+                                        </span>
+                                      </div>
+                                    </div>
+                                  );
+                                })}
+                              </div>
                             </div>
-                          </div>
-                        </motion.div>
-                      )}
-                    </AnimatePresence>
-                  </div>
-                );
-              })}
+                          </motion.div>
+                        )}
+                      </AnimatePresence>
+                    </div>
+                  );
+                })
+              )}
             </div>
           </div>
         </section>
 
         {/* ════════════════════════════════════════════════════════
-            CHAPTER 4 — 5-STAGE DIAGNOSTIC PIPELINE (Pinned 275vh Scrubbed)
+            CHAPTER 4 — 5-STAGE PIPELINE + DIRECT 3D DRAWER SLICING
             ════════════════════════════════════════════════════════ */}
-        <section ref={registerSection("pipeline")} className="relative lg:h-[275vh]">
+        <section ref={registerSection("pipeline")} className="relative lg:h-[225vh]">
           <div
             ref={registerStage("pipeline")}
-            className="mx-auto flex min-h-[82vh] max-w-[1280px] flex-col justify-between px-5 py-16 will-change-transform md:px-8 lg:sticky lg:top-[58px] lg:h-[calc(100dvh-58px)] lg:py-12 xl:px-10"
+            className="mx-auto flex min-h-[82vh] max-w-[1280px] flex-col justify-between px-5 py-14 will-change-transform md:px-8 lg:sticky lg:top-[58px] lg:h-[calc(100dvh-58px)] lg:py-11 xl:px-10"
           >
             <div className="grid flex-1 grid-cols-1 items-center gap-8 lg:grid-cols-2">
-              {/* Left space strictly reserved for the 6x6x6 scroll-sliced 3D core */}
               <div className="hidden min-h-[340px] lg:block" aria-hidden="true" />
 
-              {/* Right editorial stage panel */}
-              <div className="flex flex-col gap-6">
+              <div className="flex flex-col gap-5">
                 <div>
                   <span className="font-mono text-[11px] uppercase tracking-[0.08em] opacity-65">
-                    04 · SIKLUS DIAGNOSTIK 5 TAHAP · SCROLL ATAU PILIH
+                    04 · SIKLUS 5 TAHAP · GESER KURSOR DI KUBUS 3D ATAU SCROLL
                   </span>
-                  <h2 className="mt-3 font-display text-[clamp(2rem,4vw,3.4rem)] font-medium leading-[1.02] tracking-[-0.03em]">
+                  <h2 className="mt-3 font-display text-[clamp(2rem,4vw,3.35rem)] font-medium leading-[1.02] tracking-[-0.03em]">
                     Xolearn mulai saat nilai akhir berhenti
                     <span className={isDarkStage ? "text-[#7B8BFF]" : "text-brand"}>.</span>
                   </h2>
@@ -1292,7 +1494,7 @@ export default function HomePage() {
 
                 <div
                   className={cx(
-                    "corner-ticks min-h-[210px] border p-6",
+                    "corner-ticks flex min-h-[220px] flex-col justify-between border p-6",
                     isDarkStage
                       ? "border-white/15 bg-[#242422]/92"
                       : "border-black/15 bg-[#F6F4EF]/94"
@@ -1304,7 +1506,7 @@ export default function HomePage() {
                       initial={{ opacity: 0, y: 8 }}
                       animate={{ opacity: 1, y: 0 }}
                       exit={{ opacity: 0, y: -6 }}
-                      transition={{ duration: 0.22, ease: EASE_INERTIAL }}
+                      transition={{ duration: 0.2, ease: EASE_INERTIAL }}
                     >
                       <div className="flex items-center justify-between font-mono text-[12px]">
                         <span className={isDarkStage ? "font-semibold text-[#7B8BFF]" : "font-semibold text-brand"}>
@@ -1322,12 +1524,43 @@ export default function HomePage() {
                       </p>
                     </motion.div>
                   </AnimatePresence>
+
+                  {/* Quick step prev/next interactive buttons */}
+                  <div className="mt-5 flex items-center justify-between border-t border-current/10 pt-3">
+                    <span className="font-mono text-[10.5px] opacity-60">
+                      Sentuh lapisan kubus di kiri untuk menarik laci tahap
+                    </span>
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          handleSelectPipelineStep(
+                            (pipelineStep - 1 + PIPELINE_STEPS.length) % PIPELINE_STEPS.length
+                          )
+                        }
+                        aria-label="Tahap sebelumnya"
+                        className="inline-flex h-8 w-8 items-center justify-center border border-current/20 transition-colors hover:border-brand hover:text-brand"
+                      >
+                        <IconArrowLeft size={13} />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          handleSelectPipelineStep((pipelineStep + 1) % PIPELINE_STEPS.length)
+                        }
+                        aria-label="Tahap berikutnya"
+                        className="inline-flex h-8 w-8 items-center justify-center border border-current/20 transition-colors hover:border-brand hover:text-brand"
+                      >
+                        <IconArrowRight size={13} />
+                      </button>
+                    </div>
+                  </div>
                 </div>
               </div>
             </div>
 
             {/* 5-Stage Continuous Scroll-Filled Horizontal Blue Rail */}
-            <div className="mt-8">
+            <div className="mt-6">
               <div className={cx("relative h-[2px] w-full", isDarkStage ? "bg-white/15" : "bg-black/12")}>
                 <div
                   ref={pipelineBarRef}
@@ -1350,6 +1583,11 @@ export default function HomePage() {
                       type="button"
                       role="tab"
                       aria-selected={isActive}
+                      onMouseEnter={() => {
+                        setPipelineStep(idx);
+                        setHoveredPipeLayer(idx + 1);
+                      }}
+                      onMouseLeave={() => setHoveredPipeLayer(null)}
                       onClick={() => handleSelectPipelineStep(idx)}
                       className="flex min-h-[44px] flex-col items-start gap-1.5 py-1 text-left"
                     >
@@ -1381,24 +1619,24 @@ export default function HomePage() {
         </section>
 
         {/* ════════════════════════════════════════════════════════
-            CHAPTER 5 — "TANYA GRAF KONSEP" (Streaming + Clickable Citations)
+            CHAPTER 5 — "TANYA GRAF KONSEP" (8 Clickable SVG Nodes + Inspector)
             ════════════════════════════════════════════════════════ */}
         <section
           ref={registerSection("ask")}
-          className="relative mx-auto max-w-[1280px] px-5 py-20 md:px-8 md:py-28 xl:px-10"
+          className="relative mx-auto max-w-[1280px] px-5 py-20 md:px-8 md:py-24 xl:px-10"
         >
           <div className="grid grid-cols-1 items-end gap-6 lg:grid-cols-[1.2fr_0.8fr]">
             <div>
               <span className="font-mono text-[11px] uppercase tracking-[0.08em] opacity-65">
-                05 · SIMULASI PENELUSURAN GRAF
+                05 · SIMULASI PENELUSURAN GRAF INTERAKTIF
               </span>
-              <h2 className="mt-3 font-display text-[clamp(2rem,4.2vw,3.6rem)] font-medium leading-[1.02] tracking-[-0.03em]">
+              <h2 className="mt-3 font-display text-[clamp(2rem,4.2vw,3.5rem)] font-medium leading-[1.02] tracking-[-0.03em]">
                 Tanya graf konsep
                 <span className={isDarkStage ? "text-[#7B8BFF]" : "text-brand"}>.</span>
               </h2>
             </div>
             <p className="text-[15px] leading-relaxed opacity-75">
-              Pilih pertanyaan diagnostik di kiri lalu klik chip sitasi bukti untuk menyorot simpul persisnya di graf prasyarat sebelah kanan.
+              Pilih skenario di kiri, atau <strong>klik langsung simpul mana pun di dalam graf</strong> sebelah kanan untuk menginspeksi bukti dan keterhubungannya.
             </p>
           </div>
 
@@ -1459,9 +1697,9 @@ export default function HomePage() {
               >
                 <div className="flex items-center justify-between font-mono text-[10.5px] uppercase tracking-[0.08em] opacity-60">
                   <span>JAWABAN BERBASIS BUKTI</span>
-                  <span>KLIK SITASI UNTUK SOROT SIMPUL</span>
+                  <span>KLIK SITASI</span>
                 </div>
-                <p className="mt-2 min-h-[86px] text-[14px] leading-relaxed">
+                <p className="mt-2 min-h-[82px] text-[14px] leading-relaxed">
                   {streamedAnswer}
                   {streamedAnswer.length < activeQuery.answer.length && (
                     <span className="ml-0.5 inline-block h-3.5 w-1.5 animate-pulse bg-brand align-middle" />
@@ -1469,14 +1707,12 @@ export default function HomePage() {
                 </p>
                 <div className="mt-3.5 flex flex-wrap gap-2">
                   {activeQuery.citations.map((cit) => {
-                    const isPinnedNode = highlightedNodeId === cit.nodeId;
+                    const isPinnedNode = inspectedNodeId === cit.nodeId;
                     return (
                       <button
                         key={cit.code}
                         type="button"
-                        onClick={() =>
-                          setHighlightedNodeId((prev) => (prev === cit.nodeId ? null : cit.nodeId))
-                        }
+                        onClick={() => setInspectedNodeId(cit.nodeId)}
                         className={cx(
                           "border px-2.5 py-1 font-mono text-[11px] font-semibold transition-colors",
                           isPinnedNode
@@ -1494,10 +1730,10 @@ export default function HomePage() {
               </div>
             </div>
 
-            {/* Right Panel: Live Interactive SVG Node-Link Graph + Fixed Latency Chip */}
+            {/* Right Panel: Interactive Clickable SVG Node-Link Graph + Live Node Inspector */}
             <div
               className={cx(
-                "corner-ticks flex flex-col border p-5 md:p-6",
+                "corner-ticks flex flex-col justify-between border p-5 md:p-6",
                 isDarkStage
                   ? "border-white/15 bg-[#242422]/95"
                   : "border-black/15 bg-[#F6F4EF]/95"
@@ -1505,7 +1741,7 @@ export default function HomePage() {
             >
               <div className="flex items-center justify-between border-b border-current/12 pb-3 font-mono text-[11px]">
                 <span className="uppercase tracking-[0.08em] opacity-65">
-                  GRAF PRASYARAT · 8 SIMPUL
+                  GRAF PRASYARAT · KLIK SIMPUL UNTUK INSPEKSI
                 </span>
                 <span
                   className={cx(
@@ -1518,7 +1754,7 @@ export default function HomePage() {
                 </span>
               </div>
 
-              <div className="flex flex-1 items-center justify-center pt-4">
+              <div className="flex flex-1 items-center justify-center py-3">
                 <svg
                   viewBox="0 0 656 296"
                   className="h-auto w-full"
@@ -1528,7 +1764,10 @@ export default function HomePage() {
                   {ASK_GRAPH_EDGES.map((edge) => {
                     const a = nodeById[edge.from];
                     const b = nodeById[edge.to];
-                    const isLit = activeQuery.activeEdges.includes(edge.id);
+                    const connectedToInspected =
+                      edge.from === inspectedNodeId || edge.to === inspectedNodeId;
+                    const isLit =
+                      activeQuery.activeEdges.includes(edge.id) || connectedToInspected;
                     const cx1 = (a.x + b.x) / 2;
                     const d = `M ${a.x} ${a.y} C ${cx1} ${a.y}, ${cx1} ${b.y}, ${b.x} ${b.y}`;
                     return (
@@ -1543,10 +1782,10 @@ export default function HomePage() {
                           d={d}
                           fill="none"
                           stroke={isDarkStage ? "#7B8BFF" : "#0000FF"}
-                          strokeWidth="2"
+                          strokeWidth={connectedToInspected ? "2.5" : "1.8"}
                           initial={false}
                           animate={{ pathLength: isLit ? 1 : 0, opacity: isLit ? 1 : 0 }}
-                          transition={{ duration: 0.45, ease: EASE_INERTIAL }}
+                          transition={{ duration: 0.4, ease: EASE_INERTIAL }}
                         />
                       </g>
                     );
@@ -1554,10 +1793,24 @@ export default function HomePage() {
 
                   {ASK_GRAPH_NODES.map((node) => {
                     const isLit = activeQuery.activeNodes.includes(node.id);
-                    const isCited = highlightedNodeId === node.id;
+                    const isInspected = inspectedNodeId === node.id;
                     return (
-                      <g key={node.id} transform={`translate(${node.x}, ${node.y})`}>
-                        {isCited && (
+                      <g
+                        key={node.id}
+                        transform={`translate(${node.x}, ${node.y})`}
+                        onClick={() => setInspectedNodeId(node.id)}
+                        onMouseEnter={() => setInspectedNodeId(node.id)}
+                        className="cursor-pointer"
+                        role="button"
+                        tabIndex={0}
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter" || e.key === " ") {
+                            e.preventDefault();
+                            setInspectedNodeId(node.id);
+                          }
+                        }}
+                      >
+                        {isInspected && (
                           <rect
                             x="-71"
                             y="-26"
@@ -1575,10 +1828,10 @@ export default function HomePage() {
                           width="132"
                           height="42"
                           fill={
-                            isCited
+                            isInspected
                               ? isDarkStage
-                                ? "#1D2459"
-                                : "#EEF1FF"
+                                ? "#1E2761"
+                                : "#EBEFFF"
                               : isLit
                               ? isDarkStage
                                 ? "#2D2D2A"
@@ -1588,22 +1841,22 @@ export default function HomePage() {
                               : "#ECEAE4"
                           }
                           stroke={
-                            isCited || isLit
+                            isInspected || isLit
                               ? isDarkStage
                                 ? "#7B8BFF"
                                 : "#0000FF"
                               : isDarkStage
-                              ? "rgba(236,234,228,0.2)"
-                              : "rgba(20,20,19,0.18)"
+                              ? "rgba(236,234,228,0.22)"
+                              : "rgba(20,20,19,0.2)"
                           }
-                          strokeWidth={isCited ? "2.2" : isLit ? "1.5" : "1"}
+                          strokeWidth={isInspected ? "2.2" : isLit ? "1.5" : "1"}
                         />
                         <circle
                           cx="-54"
                           cy="0"
-                          r={isCited ? "4" : "3"}
+                          r={isInspected ? "4.2" : "3"}
                           fill={
-                            isCited || isLit
+                            isInspected || isLit
                               ? isDarkStage
                                 ? "#7B8BFF"
                                 : "#0000FF"
@@ -1633,19 +1886,33 @@ export default function HomePage() {
                   })}
                 </svg>
               </div>
+
+              {/* Live Inspected Node Telemetry Strip */}
+              <div
+                className={cx(
+                  "flex flex-wrap items-center justify-between gap-2 border-t pt-3 font-mono text-[11.5px]",
+                  isDarkStage ? "border-white/12" : "border-black/12"
+                )}
+              >
+                <span className="inline-flex items-center gap-2 font-semibold text-accent">
+                  <span className="h-2 w-2 rounded-full bg-current" />
+                  [{inspectedNode.group}] {inspectedNode.label}
+                </span>
+                <span className="font-sans text-[12.5px] opacity-80">{inspectedNode.detail}</span>
+              </div>
             </div>
           </div>
         </section>
 
-        {/* Smooth Dark-Transition Breathing Band (lets #ECEAE4 -> #1A1A19 finish cleanly) */}
-        <div className="h-[16vh]" aria-hidden="true" />
+        {/* Smooth Dark-Transition Breathing Band */}
+        <div className="h-[14vh]" aria-hidden="true" />
 
         {/* ════════════════════════════════════════════════════════
-            CHAPTER 6A — DARK ARCHITECTURE (Pinned 225vh Scroll-Scrubbed Slabs)
+            CHAPTER 6A — DARK ARCHITECTURE (Direct 3D Slab Selection + Scrub)
             ════════════════════════════════════════════════════════ */}
         <section
           ref={registerSection("architecture")}
-          className="relative border-t border-white/12 lg:h-[225vh]"
+          className="relative border-t border-white/12 lg:h-[195vh]"
         >
           <div
             ref={registerStage("architecture")}
@@ -1654,14 +1921,14 @@ export default function HomePage() {
             <div className="grid w-full grid-cols-1 items-center gap-10 lg:grid-cols-[1.05fr_0.95fr]">
               <div>
                 <span className="font-mono text-[11px] uppercase tracking-[0.08em] text-[#7B8BFF]">
-                  06 · ARSITEKTUR DIAGNOSTIK · LAPISAN 0{archPrimitive + 1} / 03
+                  06 · ARSITEKTUR DIAGNOSTIK · SENTUH LEMPENG 3D ATAU SCROLL
                 </span>
                 <h2 className="mt-3 font-display text-[clamp(2rem,4vw,3.4rem)] font-medium leading-[1.02] tracking-[-0.03em] text-[#ECEAE4]">
                   Tiga lapisan di balik setiap rekomendasi
                   <span className="text-[#7B8BFF]">.</span>
                 </h2>
                 <p className="mt-3.5 max-w-xl text-[15px] leading-relaxed text-[#A39F96]">
-                  Scroll atau pilih lapisan di bawah untuk mengisolasi lempeng 3D di sebelah kanan dan melihat bagaimana data mentah berubah menjadi langkah belajar terarah.
+                  Arahkan kursor langsung ke lempeng kubus 3D di sebelah kanan atau klik daftar di bawah untuk memisahkan tiap lapisan mesin Xolearn.
                 </p>
 
                 <div className="mt-7 divide-y divide-white/12 border-y border-white/12">
@@ -1673,8 +1940,10 @@ export default function HomePage() {
                         type="button"
                         onMouseEnter={() => {
                           setArchPrimitive(prim.id);
+                          setHoveredArchSlab(prim.id);
                           scrollStateRef.current.archProgress = (prim.id + 0.5) / 3;
                         }}
+                        onMouseLeave={() => setHoveredArchSlab(null)}
                         onClick={() => handleSelectArchPrimitive(prim.id)}
                         className={cx(
                           "flex w-full flex-col gap-1.5 py-4 text-left transition-all duration-200",
@@ -1699,18 +1968,17 @@ export default function HomePage() {
                 </div>
               </div>
 
-              {/* Right column strictly reserved for the 3 exploded 3D slabs */}
               <div className="hidden min-h-[420px] lg:block" aria-hidden="true" />
             </div>
           </div>
         </section>
 
         {/* ════════════════════════════════════════════════════════
-            CHAPTER 6B — STANDALONE EDITORIAL PROOF QUOTE (Zero 3D Collision)
+            CHAPTER 6B — STANDALONE EDITORIAL PROOF QUOTE
             ════════════════════════════════════════════════════════ */}
         <section
           ref={registerSection("proof")}
-          className="relative mx-auto max-w-[1280px] border-t border-white/12 px-5 py-20 text-[#ECEAE4] md:px-8 md:py-28 xl:px-10"
+          className="relative mx-auto max-w-[1280px] border-t border-white/12 px-5 py-20 text-[#ECEAE4] md:px-8 md:py-24 xl:px-10"
         >
           <div className="flex flex-col justify-between gap-8 lg:flex-row lg:items-end">
             <div className="max-w-3xl">
@@ -1759,72 +2027,87 @@ export default function HomePage() {
         </section>
 
         {/* ════════════════════════════════════════════════════════
-            CHAPTER 7 — ECOSYSTEM MATRIX + 8 ANIMATED BLUE SPLINES (Pinned 170vh)
+            CHAPTER 7 — ECOSYSTEM MATRIX + CLICKABLE MODULE TELEMETRY
             ════════════════════════════════════════════════════════ */}
         <section
           ref={registerSection("connectors")}
-          className="relative border-t border-white/12 text-[#ECEAE4] lg:h-[170vh]"
+          className="relative border-t border-white/12 text-[#ECEAE4] lg:h-[155vh]"
         >
           <div
             ref={registerStage("connectors")}
-            className="mx-auto flex min-h-[85vh] max-w-[1280px] flex-col justify-between px-5 py-16 will-change-transform md:px-8 lg:sticky lg:top-[58px] lg:h-[calc(100dvh-58px)] lg:py-10 xl:px-10"
+            className="mx-auto flex min-h-[85vh] max-w-[1280px] flex-col justify-between px-5 py-14 will-change-transform md:px-8 lg:sticky lg:top-[58px] lg:h-[calc(100dvh-58px)] lg:py-9 xl:px-10"
           >
             <div className="mx-auto max-w-2xl text-center">
               <span className="font-mono text-[11px] uppercase tracking-[0.08em] text-[#7B8BFF]">
-                07 · EKOSISTEM KURIKULUM &amp; MESIN EVALUASI
+                07 · EKOSISTEM KURIKULUM &amp; MESIN EVALUASI · KLIK MODUL
               </span>
-              <h2 className="mt-3 font-display text-[clamp(2rem,4vw,3.3rem)] font-medium leading-[1.04] tracking-[-0.03em]">
+              <h2 className="mt-2.5 font-display text-[clamp(1.95rem,3.9vw,3.25rem)] font-medium leading-[1.04] tracking-[-0.03em]">
                 Terhubung ke satu inti graf pembelajaran
                 <span className="text-[#7B8BFF]">.</span>
               </h2>
             </div>
 
-            {/* 2x4 Monochrome Integration Matrix */}
-            <div className="mt-7 grid grid-cols-2 gap-3 sm:grid-cols-4">
-              {CONNECTOR_TILES.map((tile, idx) => {
-                const isHov = hoveredTileIndex === idx;
-                const isDim = hoveredTileIndex !== null && !isHov;
-                return (
-                  <button
-                    key={tile.id}
-                    type="button"
-                    onMouseEnter={() => setHoveredTileIndex(idx)}
-                    onMouseLeave={() => setHoveredTileIndex(null)}
-                    onFocus={() => setHoveredTileIndex(idx)}
-                    onBlur={() => setHoveredTileIndex(null)}
-                    className={cx(
-                      "corner-ticks flex min-h-[90px] flex-col justify-between border p-3.5 text-left transition-all duration-200",
-                      isHov
-                        ? "border-[#7B8BFF] bg-[#2D2D2A]"
-                        : "border-white/14 bg-[#242422]/90 hover:border-white/30",
-                      isDim && "opacity-45"
-                    )}
-                  >
-                    <span className="font-mono text-[10px] uppercase tracking-[0.08em] text-[#A39F96]">
-                      {tile.cat}
-                    </span>
-                    <span className="font-display text-[15px] font-medium text-[#ECEAE4]">
-                      {tile.name}
-                    </span>
-                    <span className="font-mono text-[11px] text-[#7B8BFF]">{tile.stat}</span>
-                  </button>
-                );
-              })}
+            <div className="mt-5 flex flex-col gap-2.5">
+              <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+                {CONNECTOR_TILES.map((tile, idx) => {
+                  const isAct = activeTileIdx === idx;
+                  const isDim = activeTileIdx !== null && !isAct;
+                  return (
+                    <button
+                      key={tile.id}
+                      type="button"
+                      onClick={() => setLockedTileIndex((prev) => (prev === idx ? null : idx))}
+                      onMouseEnter={() => setHoveredTileIndex(idx)}
+                      onMouseLeave={() => setHoveredTileIndex(null)}
+                      onFocus={() => setHoveredTileIndex(idx)}
+                      onBlur={() => setHoveredTileIndex(null)}
+                      className={cx(
+                        "corner-ticks flex min-h-[84px] flex-col justify-between border p-3.5 text-left transition-all duration-200",
+                        isAct
+                          ? "-translate-y-0.5 border-[#7B8BFF] bg-[#2D2D2A]"
+                          : "border-white/14 bg-[#242422]/90 hover:border-white/30",
+                        isDim && "opacity-45"
+                      )}
+                    >
+                      <span className="font-mono text-[10px] uppercase tracking-[0.08em] text-[#A39F96]">
+                        {tile.cat}
+                      </span>
+                      <span className="font-display text-[15px] font-medium text-[#ECEAE4]">
+                        {tile.name}
+                      </span>
+                      <span className="font-mono text-[11px] text-[#7B8BFF]">{tile.stat}</span>
+                    </button>
+                  );
+                })}
+              </div>
+
+              {/* Live Active Module Telemetry Strip */}
+              <div className="flex flex-wrap items-center justify-between gap-2 border border-white/12 bg-[#242422]/85 px-4 py-2 font-mono text-[11.5px]">
+                <span className="inline-flex items-center gap-2 text-[#7B8BFF]">
+                  <span className="h-2 w-2 rounded-full bg-[#7B8BFF]" />
+                  {activeTileData ? activeTileData.name : "8 Modul Aktif Tersinkron"}
+                </span>
+                <span className="font-sans text-[12.5px] text-[#A39F96]">
+                  {activeTileData
+                    ? activeTileData.telemetry
+                    : "Arahkan atau klik modul di atas untuk memfokuskan aliran data ke inti 3D di bawah."}
+                </span>
+              </div>
             </div>
 
             {/* 8 Curved Blue Splines + Traveling Data Packets converging into 4x4x4 3D Core */}
             <div
-              className="pointer-events-none relative mx-auto mt-3 h-[240px] w-full max-w-[1040px] flex-1 md:h-[275px]"
+              className="pointer-events-none relative mx-auto mt-2 h-[225px] w-full max-w-[1040px] flex-1 md:h-[260px]"
               aria-hidden="true"
             >
-              <svg viewBox="0 0 1040 260" className="h-full w-full overflow-visible">
+              <svg viewBox="0 0 1040 250" className="h-full w-full overflow-visible">
                 {[110, 150, 360, 400, 640, 680, 890, 930].map((startX, i) => {
                   const colIdx = Math.floor(i / 2);
                   const rowIdx = i % 2;
                   const tileIdx = rowIdx * 4 + colIdx;
-                  const isExact = hoveredTileIndex === tileIdx;
-                  const lit = hoveredTileIndex === null || isExact;
-                  const d = `M ${startX} 0 C ${startX} ${128 + rowIdx * 18}, 520 112, 520 226`;
+                  const isExact = activeTileIdx === tileIdx;
+                  const lit = activeTileIdx === null || isExact;
+                  const d = `M ${startX} 0 C ${startX} ${122 + rowIdx * 18}, 520 106, 520 218`;
 
                   return (
                     <g key={i} style={{ opacity: lit ? 1 : 0.14, transition: "opacity 220ms ease" }}>
@@ -1832,11 +2115,11 @@ export default function HomePage() {
                         d={d}
                         fill="none"
                         stroke={isExact ? "#A5B0FF" : "#7B8BFF"}
-                        strokeWidth={isExact ? "2.4" : "1.15"}
+                        strokeWidth={isExact ? "2.5" : "1.15"}
                       />
-                      <circle r={isExact ? "3.8" : "2.2"} fill={isExact ? "#FFFFFF" : "#7B8BFF"}>
+                      <circle r={isExact ? "4" : "2.3"} fill={isExact ? "#FFFFFF" : "#7B8BFF"}>
                         <animateMotion
-                          dur={isExact ? "1.2s" : `${2.4 + (i % 4) * 0.45}s`}
+                          dur={isExact ? "1.1s" : `${2.3 + (i % 4) * 0.4}s`}
                           repeatCount="indefinite"
                           path={d}
                         />
@@ -1844,7 +2127,7 @@ export default function HomePage() {
                     </g>
                   );
                 })}
-                <circle cx="520" cy="228" r="4.5" fill="#7B8BFF" />
+                <circle cx="520" cy="220" r="4.5" fill="#7B8BFF" />
               </svg>
             </div>
           </div>
