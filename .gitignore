@@ -36,5 +36,10 @@ yarn-error.log*
 docs/
 scratch/
 
-# OpenCode config lokal (jangan di-push)
+# OpenCode & local agent/design scratch (jangan di-push)
 .opencode/
+.hallmark/
+.kilo/
+AGENT.md
+POSTER_PROMPT_*.md
+antigravity_master_prompt_*.md

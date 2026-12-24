@@ -22,7 +22,6 @@ export { default as ErrorState } from "./ErrorState";
 export { default as Skeleton, SkeletonBar, SkeletonLines, SkeletonTable, SkeletonSummary, SkeletonPage } from "./Skeleton";
 export { default as AssessmentMetaFields } from "./AssessmentMetaFields";
 export { default as AnimatedContent } from "./AnimatedContent";
-export { default as FoldText } from "./FoldText";
 export * from "./Icons";
 
 // Primitif sistem editorial v2 (dipakai langsung oleh halaman).
