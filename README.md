@@ -21,9 +21,9 @@ Platform diagnostik pembelajaran berbasis bukti yang memetakan setiap jawaban as
 
 ## Pratinjau
 
-| Pengalaman Landing 3D Taktil | Ekosistem Kurikulum & Inti Graf |
+| Pengalaman Landing 3D Taktil | Arsitektur 3D Tiga Lapisan |
 | :---: | :---: |
-| ![Xolearn Hero Preview](.github/assets/preview-hero.jpg) | ![Xolearn Ecosystem Preview](.github/assets/preview-ecosystem.jpg) |
+| ![Xolearn Hero Preview](.github/assets/preview-hero.jpg) | ![Xolearn Architecture Preview](.github/assets/preview-ecosystem.jpg) |
 
 ---
 
